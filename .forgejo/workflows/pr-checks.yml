@@ -15,6 +15,8 @@ jobs:
     uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@main
     with:
       binary-name: gitintel
+      module-dir: .
+      build-package: ./cmd/gitintel
       base-sha: ${{ github.event.pull_request.base.sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
       pipelinetemplates-ref: main
