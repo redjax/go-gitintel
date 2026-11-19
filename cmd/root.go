@@ -1,0 +1,86 @@
+package cmd
+
+import (
+	"encoding/json"
+	"log/slog"
+
+	"ingit.dev/redjax/go-gitintel/internal/config"
+	"ingit.dev/redjax/go-gitintel/internal/services/logging"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
+)
+
+// Initialize Cobra root command
+func NewRootCommand() (*cobra.Command, func() error) {
+	defaults := config.Defaults()
+	var configPath string
+
+	cleanupLogging := func() error { return nil }
+
+	root := &cobra.Command{
+		Use:           "gitintel",
+		Short:         "Run tools against Git repositories",
+		SilenceErrors: true,
+		SilenceUsage:  true,
+
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			// Include inherited flags and command-local flags.
+			flags := pflag.NewFlagSet("config", pflag.ContinueOnError)
+			flags.AddFlagSet(cmd.InheritedFlags())
+			flags.AddFlagSet(cmd.Flags())
+
+			// Load the configuration
+			cfg, err := config.Load(configPath, flags)
+			if err != nil {
+				return err
+			}
+
+			// Set the global config
+			config.Current = cfg
+
+			// Setup logging
+			cleanup, err := logging.Setup(cfg.Log, cmd.ErrOrStderr())
+			if err != nil {
+				return err
+			}
+			cleanupLogging = cleanup
+
+			slog.Debug("logging initialized", "file", cfg.Log.File)
+
+			return nil
+		},
+
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return cmd.Help()
+		},
+	}
+
+	root.PersistentFlags().StringVar(
+		&configPath,
+		"config",
+		"",
+		"Configuration file (otherwise search the current directory)",
+	)
+
+	root.PersistentFlags().String(
+		"log.level",
+		defaults.Log.Level,
+		"Log level: debug, info, warn, or error",
+	)
+
+	root.AddCommand(&cobra.Command{
+		Use:   "config",
+		Short: "Print the effective configuration as JSON",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			encoder := json.NewEncoder(cmd.OutOrStdout())
+			encoder.SetIndent("", "  ")
+			return encoder.Encode(config.Current)
+		},
+	})
+
+	return root, func() error {
+		return cleanupLogging()
+	}
+}

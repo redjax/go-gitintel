@@ -1,0 +1,178 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"strings"
+
+	"github.com/knadh/koanf/parsers/yaml"
+	"github.com/knadh/koanf/providers/env/v2"
+	"github.com/knadh/koanf/providers/file"
+	"github.com/knadh/koanf/providers/posflag"
+	"github.com/knadh/koanf/providers/structs"
+	"github.com/knadh/koanf/v2"
+	"github.com/spf13/pflag"
+)
+
+// Global config object
+type Config struct {
+	Log LogConfig `koanf:"log" json:"log"`
+}
+
+// Logger config
+type LogConfig struct {
+	Level    string         `koanf:"level" json:"level"`
+	File     string         `koanf:"file" json:"file"`
+	Rotation RotationConfig `koanf:"rotation" json:"rotation"`
+}
+
+// Log file rotation config
+type RotationConfig struct {
+	MaxSizeMB  int  `koanf:"max_size_mb" json:"max_size_mb"`
+	MaxBackups int  `koanf:"max_backups" json:"max_backups"`
+	MaxAgeDays int  `koanf:"max_age_days" json:"max_age_days"`
+	Compress   bool `koanf:"compress" json:"compress"`
+}
+
+// Current is populated once at startup.
+var Current Config
+
+// Set config defaults for when no option is provided.
+// This is used by the `Load` function to populate the global config.
+func Defaults() Config {
+	return Config{
+		Log: LogConfig{
+			Level: "info",
+			File:  "", // default to stdout
+			Rotation: RotationConfig{
+				MaxSizeMB:  10,
+				MaxBackups: 5,
+				MaxAgeDays: 30,
+				Compress:   true,
+			},
+		},
+	}
+}
+
+// Load returns configuration without modifying global state.
+func Load(configPath string, flags *pflag.FlagSet) (Config, error) {
+	k := koanf.New(".")
+
+	// Defaults, defined by the same struct used by the application.
+	if err := k.Load(structs.Provider(Defaults(), "koanf"), nil); err != nil {
+		return Config{}, fmt.Errorf("load defaults: %w", err)
+	}
+
+	// Load from gitintel.yml config file if it exists.
+	path, err := findConfig(configPath)
+	if err != nil {
+		return Config{}, err
+	}
+
+	// Load yaml config if it exists.
+	if path != "" {
+		if err := k.Load(file.Provider(path), yaml.Parser()); err != nil {
+			return Config{}, fmt.Errorf("load config %q: %w", path, err)
+		}
+	}
+
+	// Load from environment variables.
+	// Example:
+	//   GITINTEL_LOG__LEVEL -> log.level
+	if err := k.Load(env.Provider(".", env.Opt{
+		Prefix: "GITINTEL_",
+		TransformFunc: func(key, value string) (string, any) {
+			key = strings.TrimPrefix(key, "GITINTEL_")
+			key = strings.ToLower(key)
+			key = strings.ReplaceAll(key, "__", ".")
+
+			return key, value
+		},
+	}), nil); err != nil {
+		return Config{}, fmt.Errorf("load environment: %w", err)
+	}
+
+	// Explicit CLI flags override previous sources.
+	// Passing k prevents unchanged flag defaults from overriding
+	// values that already came from defaults, YAML, or the environment.
+	if flags != nil {
+		if err := k.Load(posflag.Provider(flags, ".", k), nil); err != nil {
+			return Config{}, fmt.Errorf("load flags: %w", err)
+		}
+	}
+
+	var cfg Config
+
+	// Decode configuration to Config struct.
+	if err := k.Unmarshal("", &cfg); err != nil {
+		return Config{}, fmt.Errorf("decode configuration: %w", err)
+	}
+
+	// Validate configuration
+	if err := cfg.Validate(); err != nil {
+		return Config{}, err
+	}
+
+	return cfg, nil
+}
+
+// Validate config
+func (c Config) Validate() error {
+	var level slog.Level
+	if err := level.UnmarshalText([]byte(c.Log.Level)); err != nil {
+		return fmt.Errorf(
+			"invalid log.level %q: %w",
+			c.Log.Level,
+			err,
+		)
+	}
+
+	if c.Log.File != "" {
+		if c.Log.Rotation.MaxSizeMB <= 0 {
+			return fmt.Errorf("log.rotation.max_size_mb must be greater than zero")
+		}
+		if c.Log.Rotation.MaxBackups < 0 {
+			return fmt.Errorf("log.rotation.max_backups must not be negative")
+		}
+		if c.Log.Rotation.MaxAgeDays < 0 {
+			return fmt.Errorf("log.rotation.max_age_days must not be negative")
+		}
+	}
+
+	return nil
+}
+
+// Search for config file if explicitly passed, or by filenam in the current path.
+func findConfig(explicit string) (string, error) {
+	if explicit != "" {
+		// The file provider will report missing/unreadable explicit files.
+		return explicit, nil
+	}
+
+	for _, path := range []string{
+		"gitintel.yml",
+		"gitintel.yaml",
+		".gitintel.yml",
+		".gitintel.yaml",
+	} {
+		info, err := os.Stat(path)
+
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+
+		if err != nil {
+			return "", fmt.Errorf("inspect config %q: %w", path, err)
+		}
+
+		if !info.Mode().IsRegular() {
+			return "", fmt.Errorf("config %q is not a regular file", path)
+		}
+
+		return path, nil
+	}
+
+	return "", nil
+}

@@ -1,0 +1,16 @@
+---
+log:
+  ## stdout log level
+  #  debug, info, warn, error, fatal, panic
+  level: info
+  ## Path will be created if it doesn't exist
+  #  Leave empty to skip logging to file
+  file: logs/gitintel.log
+
+  ## Log file rotation settings, only in effect
+  #  when log.file has a value
+  rotation:
+    max_size_mb: 10
+    max_backups: 5
+    max_age_days: 30
+    compress: true

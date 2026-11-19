@@ -4,6 +4,8 @@
 *.dll
 *.so
 *.dylib
+/gitintel
+gitintel.exe
 
 ## Test binaries
 *.test
@@ -36,6 +38,10 @@ env/
 *.env
 *.local
 *.local.*
+
+## Config
+/gitintel.yml
+/gitintel.yaml
 
 ## Logs
 *.log
