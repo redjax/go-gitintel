@@ -1,0 +1,37 @@
+## ShellCheck Rules Wiki:
+#  https://www.shellcheck.net/wiki/
+
+## Default to Bash unless a script has an explicit shebang
+shell=bash
+
+## Avoid ANSI color sequences in CI logs and text report artifacts.
+color=never
+
+## Allow sourcing files via variables
+source-path=SCRIPTDIR
+## Also resolve repository-relative source paths.
+source-path=.
+
+## Allow ShellCheck to follow sourced files.
+external-sources=true
+
+## Can't statically resolve dynamic source paths
+disable=SC1090
+disable=SC1091
+
+## Intentional literal strings containing variables
+# disable=SC2016
+
+## Unused var
+# disable=SC2034
+
+# Function argument forwarding heuristics
+disable=SC2119
+disable=SC2120
+
+## Check exit code directly with `if mycmd;`, not indirectly with `$?`
+# disable=SC2181
+
+## Allow simultaneous declare & assign, i.e. `local var=val`
+#  Ex: `export foo="$(mycmd)"` -> `foo="$(mycmd)" ; export foo`
+# disable=SC2155
