@@ -1,0 +1,53 @@
+## Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+## Test binaries
+*.test
+
+## Go workspace file
+go.work
+go.work.sum
+
+## Build outputs
+dist/
+build/
+
+## Temporary files
+tmp/
+temp/
+*.tmp
+tmp.*
+
+## Backup files
+*.old
+*.old.*
+*.new
+*.new.*
+*.bak
+*.bak.*
+
+## Secrets
+env/
+.env
+*.env
+*.local
+*.local.*
+
+## Logs
+*.log
+*.log.*
+log/
+logs/
+
+
+###################################
+# Keep this section at the bottom #
+###################################
+
+## Allow rules
+!*example*.*
+!*.*example*
