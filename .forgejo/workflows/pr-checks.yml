@@ -15,7 +15,6 @@ jobs:
     uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@main
     with:
       binary-name: gitintel
-      module-dir: .
       build-package: ./cmd/gitintel
       base-sha: ${{ github.event.pull_request.base.sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
@@ -32,3 +31,25 @@ jobs:
           "internal/**",
           "**/*.go"
         ]
+
+  pr-checks:
+    name: PR Checks Complete
+    needs:
+      - go-build
+    if: always()
+    runs-on: forgejo-runner-base
+
+    steps:
+      - name: Verify Go checks
+        shell: bash
+        env:
+          BUILD_RESULT: ${{ needs.go-build.result }}
+        run: |
+          echo "Go build workflow result: $BUILD_RESULT"
+
+          if [[ "$BUILD_RESULT" != "success" ]]; then
+            echo "[ERROR] Go checks did not complete successfully."
+            exit 1
+          fi
+
+          echo "PR checks passed."
