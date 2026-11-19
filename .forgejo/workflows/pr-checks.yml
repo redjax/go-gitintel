@@ -1,0 +1,32 @@
+---
+name: PR Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+jobs:
+  go-build:
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@main
+    with:
+      binary-name: gitintel
+      base-sha: ${{ github.event.pull_request.base.sha }}
+      head-sha: ${{ github.event.pull_request.head.sha }}
+      pipelinetemplates-ref: main
+      change-paths: |
+        [
+          "go.mod",
+          "go.sum",
+          "**/go.mod",
+          "**/go.sum",
+          ".goreleaser.yml",
+          ".goreleaser.yaml",
+          "cmd/**",
+          "internal/**",
+          "**/*.go"
+        ]
