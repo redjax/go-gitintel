@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 
+	clonecmd "ingit.dev/redjax/go-gitintel/internal/cmd/cloneCommand"
 	"ingit.dev/redjax/go-gitintel/internal/config"
 	"ingit.dev/redjax/go-gitintel/internal/services/logging"
 
@@ -79,6 +80,8 @@ func NewRootCommand() (*cobra.Command, func() error) {
 			return encoder.Encode(config.Current)
 		},
 	})
+
+	root.AddCommand(clonecmd.NewCommand())
 
 	return root, func() error {
 		return cleanupLogging()

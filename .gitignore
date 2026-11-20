@@ -42,6 +42,7 @@ env/
 ## Config
 /gitintel.yml
 /gitintel.yaml
+/.gitintel/
 
 ## Logs
 *.log

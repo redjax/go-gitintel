@@ -18,7 +18,13 @@ import (
 
 // Global config object
 type Config struct {
-	Log LogConfig `koanf:"log" json:"log"`
+	Log       LogConfig       `koanf:"log" json:"log"`
+	Workspace WorkspaceConfig `koanf:"workspace" json:"workspace"`
+}
+
+// Managed app workspace config
+type WorkspaceConfig struct {
+	Root string `koanf:"root" json:"root"`
 }
 
 // Logger config
@@ -52,6 +58,9 @@ func Defaults() Config {
 				MaxAgeDays: 30,
 				Compress:   true,
 			},
+		},
+		Workspace: WorkspaceConfig{
+			Root: ".gitintel/workspaces",
 		},
 	}
 }
@@ -139,6 +148,10 @@ func (c Config) Validate() error {
 		if c.Log.Rotation.MaxAgeDays < 0 {
 			return fmt.Errorf("log.rotation.max_age_days must not be negative")
 		}
+	}
+
+	if strings.TrimSpace(c.Workspace.Root) == "" {
+		return fmt.Errorf("workspace.root must not be empty")
 	}
 
 	return nil

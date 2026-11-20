@@ -1,14 +1,19 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 
 	"ingit.dev/redjax/go-gitintel/cmd"
 )
 
 func run() (err error) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
 	root, cleanup := cmd.NewRootCommand()
 
 	defer func() {
@@ -20,7 +25,7 @@ func run() (err error) {
 		}
 	}()
 
-	return root.Execute()
+	return root.ExecuteContext(ctx)
 }
 
 func main() {

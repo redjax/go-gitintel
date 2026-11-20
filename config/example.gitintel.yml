@@ -1,4 +1,7 @@
 ---
+workspace:
+  root: .gitintel/workspaces
+
 log:
   ## stdout log level
   #  debug, info, warn, error, fatal, panic
