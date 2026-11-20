@@ -166,9 +166,15 @@ func (s *Service) Prepare(
 		return nil, fmt.Errorf("resolve checkout commit: %w", err)
 	}
 
+	commit = strings.TrimSpace(commit)
+
+	if err := s.recordPrepared(key, source, ref, commit); err != nil {
+		return nil, fmt.Errorf("record prepared workspace: %w", err)
+	}
+
 	return &Checkout{
 		Path:   destination,
-		Commit: strings.TrimSpace(commit),
+		Commit: commit,
 		lock:   lock,
 	}, nil
 }
