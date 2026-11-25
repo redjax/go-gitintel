@@ -7,11 +7,12 @@ import (
 
 func Gitleaks(version string) Spec {
 	return Spec{
-		Name:      "gitleaks",
-		Owner:     "gitleaks",
-		Repo:      "gitleaks",
-		Version:   version,
-		AssetName: gitleaksAssetName,
+		Name:        "gitleaks",
+		Owner:       "gitleaks",
+		Repo:        "gitleaks",
+		Version:     version,
+		AssetName:   gitleaksAssetName,
+		VersionArgs: []string{"version"},
 	}
 }
 

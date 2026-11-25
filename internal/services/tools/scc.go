@@ -4,11 +4,12 @@ import "fmt"
 
 func SCC(version string) Spec {
 	return Spec{
-		Name:      "scc",
-		Owner:     "boyter",
-		Repo:      "scc",
-		Version:   version,
-		AssetName: sccAssetName,
+		Name:        "scc",
+		Owner:       "boyter",
+		Repo:        "scc",
+		Version:     version,
+		AssetName:   sccAssetName,
+		VersionArgs: []string{"--version"},
 	}
 }
 

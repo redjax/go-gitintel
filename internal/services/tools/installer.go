@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 
@@ -36,11 +37,12 @@ var versionTag = regexp.MustCompile(`^v(\d+)\.(\d+)\.(\d+)$`)
 
 // Spec describes a tool published as GitHub release assets.
 type Spec struct {
-	Name      string // Also the executable name, without extension.
-	Owner     string
-	Repo      string
-	Version   string // Release tag, such as v4.1.0.
-	AssetName func(version, goos, goarch string) (string, error)
+	Name        string // Also the executable name, without extension.
+	Owner       string
+	Repo        string
+	Version     string // Release tag, such as v4.1.0.
+	AssetName   func(version, goos, goarch string) (string, error)
+	VersionArgs []string // Arguments that make the tool print its version.
 }
 
 type Installer struct {
@@ -188,38 +190,13 @@ func (i *Installer) LatestVersion(ctx context.Context, spec Spec) (string, error
 
 // NewestInstalled finds the highest managed version without using the network.
 func (i *Installer) NewestInstalled(spec Spec) (string, string, bool, error) {
-	entries, err := os.ReadDir(filepath.Join(i.root, spec.Name))
-	if errors.Is(err, os.ErrNotExist) {
-		return "", "", false, nil
-	}
-	if err != nil {
-		return "", "", false, fmt.Errorf("list installed %s versions: %w", spec.Name, err)
+	versions, err := i.InstalledVersions(spec)
+	if err != nil || len(versions) == 0 {
+		return "", "", false, err
 	}
 
-	newest := ""
-	for _, entry := range entries {
-		name := entry.Name()
-		if !entry.IsDir() || !versionTag.MatchString(name) {
-			continue
-		}
-
-		candidate := spec
-		candidate.Version = name
-
-		if _, ok, err := i.Installed(candidate); err != nil || !ok {
-			continue
-		}
-		if newest == "" || compareVersions(name, newest) > 0 {
-			newest = name
-		}
-	}
-
-	if newest == "" {
-		return "", "", false, nil
-	}
-
-	spec.Version = newest
-	return newest, i.binaryPath(spec), true, nil
+	spec.Version = versions[len(versions)-1]
+	return spec.Version, i.binaryPath(spec), true, nil
 }
 
 func compareVersions(a, b string) int {
@@ -499,4 +476,92 @@ func (i *Installer) getJSON(ctx context.Context, endpoint string, out any) error
 	}
 
 	return json.NewDecoder(io.LimitReader(resp.Body, maxAPIBytes)).Decode(out)
+}
+
+// InstalledVersions lists managed versions, oldest first.
+func (i *Installer) InstalledVersions(spec Spec) ([]string, error) {
+	if !safeName.MatchString(spec.Name) {
+		return nil, errors.New("invalid tool specification")
+	}
+
+	entries, err := os.ReadDir(filepath.Join(i.root, spec.Name))
+	if errors.Is(err, os.ErrNotExist) {
+		return []string{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list installed %s versions: %w", spec.Name, err)
+	}
+
+	versions := []string{}
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.IsDir() || !versionTag.MatchString(name) {
+			continue
+		}
+
+		candidate := spec
+		candidate.Version = name
+
+		if _, ok, err := i.Installed(candidate); err != nil || !ok {
+			continue
+		}
+		versions = append(versions, name)
+	}
+
+	sort.Slice(versions, func(a, b int) bool {
+		return compareVersions(versions[a], versions[b]) < 0
+	})
+
+	return versions, nil
+}
+
+// Uninstall removes one managed version.
+func (i *Installer) Uninstall(ctx context.Context, spec Spec) (err error) {
+	if err := validateSpec(spec); err != nil {
+		return err
+	}
+
+	lockDir := filepath.Join(i.root, ".locks")
+	if err := os.MkdirAll(lockDir, 0o700); err != nil {
+		return fmt.Errorf("create tools lock directory: %w", err)
+	}
+
+	lock := flock.New(
+		filepath.Join(lockDir, spec.Name+"-"+spec.Version+".lock"),
+	)
+
+	locked, err := lock.TryLockContext(ctx, 250*time.Millisecond)
+	if err != nil {
+		return fmt.Errorf("lock %s: %w", spec.Name, err)
+	}
+	if !locked {
+		return fmt.Errorf("could not lock %s %s", spec.Name, spec.Version)
+	}
+
+	defer func() {
+		if unlockErr := lock.Unlock(); unlockErr != nil {
+			err = errors.Join(err, fmt.Errorf("unlock %s: %w", spec.Name, unlockErr))
+		}
+	}()
+
+	dir := filepath.Join(i.root, spec.Name, spec.Version)
+
+	info, err := os.Lstat(dir)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return nil
+	case err != nil:
+		return fmt.Errorf("inspect %s: %w", dir, err)
+	case !info.IsDir():
+		return fmt.Errorf("%s is not a directory", dir)
+	}
+
+	if err := os.RemoveAll(dir); err != nil {
+		return fmt.Errorf("remove %s %s: %w", spec.Name, spec.Version, err)
+	}
+
+	// Remove the tool directory if it is now empty. A failure here is harmless.
+	_ = os.Remove(filepath.Join(i.root, spec.Name))
+
+	return nil
 }
