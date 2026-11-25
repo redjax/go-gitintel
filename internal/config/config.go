@@ -46,13 +46,20 @@ type RotationConfig struct {
 
 // Tool config container
 type ToolsConfig struct {
-	Dir         string    `koanf:"dir" json:"dir"`
-	AutoInstall bool      `koanf:"auto_install" json:"auto_install"`
-	SCC         SCCConfig `koanf:"scc" json:"scc"`
+	Dir         string         `koanf:"dir" json:"dir"`
+	AutoInstall bool           `koanf:"auto_install" json:"auto_install"`
+	SCC         SCCConfig      `koanf:"scc" json:"scc"`
+	Gitleaks    GitleaksConfig `koanf:"gitleaks" json:"gitleaks"`
 }
 
 // SCC config
 type SCCConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+}
+
+// Gitleaks config
+type GitleaksConfig struct {
 	Path    string `koanf:"path" json:"path"`
 	Version string `koanf:"version" json:"version"`
 }
@@ -83,6 +90,10 @@ func Defaults() Config {
 			SCC: SCCConfig{
 				Path:    "", // Set to empty for auto-detect
 				Version: "", // Set to empty to automatically use latest version
+			},
+			Gitleaks: GitleaksConfig{
+				Path:    "",
+				Version: "",
 			},
 		},
 	}
@@ -179,12 +190,13 @@ func (c Config) Validate() error {
 
 	var versionPattern = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
-	// Inside Validate(), before the final return:
-	if strings.TrimSpace(c.Tools.Dir) == "" {
-		return fmt.Errorf("tools.dir must not be empty")
-	}
-	if v := c.Tools.SCC.Version; v != "" && !versionPattern.MatchString(v) {
-		return fmt.Errorf("tools.scc.version must be empty or look like v1.2.3")
+	for name, version := range map[string]string{
+		"scc":      c.Tools.SCC.Version,
+		"gitleaks": c.Tools.Gitleaks.Version,
+	} {
+		if version != "" && !versionPattern.MatchString(version) {
+			return fmt.Errorf("tools.%s.version must be empty or look like v1.2.3", name)
+		}
 	}
 
 	return nil

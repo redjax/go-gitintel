@@ -40,7 +40,7 @@ type Spec struct {
 	Owner     string
 	Repo      string
 	Version   string // Release tag, such as v4.1.0.
-	AssetName func(goos, goarch string) (string, error)
+	AssetName func(version, goos, goarch string) (string, error)
 }
 
 type Installer struct {
@@ -243,7 +243,7 @@ func versionParts(version string) [3]int {
 }
 
 func (i *Installer) install(ctx context.Context, spec Spec) (_ string, err error) {
-	assetName, err := spec.AssetName(runtime.GOOS, runtime.GOARCH)
+	assetName, err := spec.AssetName(spec.Version, runtime.GOOS, runtime.GOARCH)
 	if err != nil {
 		return "", err
 	}

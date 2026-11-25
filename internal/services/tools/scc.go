@@ -12,7 +12,7 @@ func SCC(version string) Spec {
 	}
 }
 
-func sccAssetName(goos, goarch string) (string, error) {
+func sccAssetName(_ string, goos, goarch string) (string, error) {
 	osName := map[string]string{
 		"linux": "Linux", "darwin": "Darwin", "windows": "Windows",
 	}[goos]
