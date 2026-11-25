@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	clonecmd "ingit.dev/redjax/go-gitintel/internal/cmd/cloneCommand"
+	scccmd "ingit.dev/redjax/go-gitintel/internal/cmd/sccCommand"
 	workspacecmd "ingit.dev/redjax/go-gitintel/internal/cmd/workspaceCommand"
 	"ingit.dev/redjax/go-gitintel/internal/config"
 	"ingit.dev/redjax/go-gitintel/internal/services/logging"
@@ -84,6 +85,7 @@ func NewRootCommand() (*cobra.Command, func() error) {
 
 	root.AddCommand(clonecmd.NewCommand())
 	root.AddCommand(workspacecmd.NewCommand())
+	root.AddCommand(scccmd.NewCommand())
 
 	return root, func() error {
 		return cleanupLogging()

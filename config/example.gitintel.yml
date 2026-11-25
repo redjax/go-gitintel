@@ -17,3 +17,16 @@ log:
     max_backups: 5
     max_age_days: 30
     compress: true
+
+tools:
+  ## Where managed tools are downloaded
+  dir: ".gitintel/tools"
+  ## Automatically download tools that aren't available when true
+  auto_install: false
+  scc:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of an scc bin on your machine.
+    path: ""
+    ## https://github.com/boyter/scc/releases
+    #  Leave empty do download the latest automatically
+    version: ""

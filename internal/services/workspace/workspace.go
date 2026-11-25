@@ -9,11 +9,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/gofrs/flock"
 )
+
+var hostAndPath = regexp.MustCompile(`^[A-Za-z0-9.-]+\.[A-Za-z]{2,}/\S+$`)
+var urlUserinfo = regexp.MustCompile(`(\w+://)[^/@\s]+@`)
 
 type Service struct {
 	root string
@@ -66,6 +70,8 @@ func (s *Service) Prepare(
 	source string,
 	ref string,
 ) (_ *Checkout, err error) {
+	source = normalizeSource(source)
+
 	if strings.TrimSpace(source) == "" || strings.HasPrefix(source, "-") {
 		return nil, errors.New("repository source is empty or invalid")
 	}
@@ -307,8 +313,14 @@ func (s *Service) run(
 
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
+			slog.Debug(
+				"git command failed",
+				"status", exitErr.ExitCode(),
+				"stderr", redact(string(exitErr.Stderr)),
+			)
+
 			return "", fmt.Errorf(
-				"git exited with status %d; diagnostic output suppressed to protect credentials",
+				"git exited with status %d (run with --log.level debug for details)",
 				exitErr.ExitCode(),
 			)
 		}
@@ -317,4 +329,23 @@ func (s *Service) run(
 	}
 
 	return string(output), nil
+}
+
+func redact(text string) string {
+	text = urlUserinfo.ReplaceAllString(text, "${1}***@")
+	text = strings.TrimSpace(text)
+	if len(text) > 2000 {
+		text = text[:2000] + "…"
+	}
+	return text
+}
+
+// normalizeSource turns "host.tld/owner/repo" into an https URL.
+// SCP-style (git@host:path) and URLs with a scheme are left unchanged.
+func normalizeSource(source string) string {
+	source = strings.TrimSpace(source)
+	if hostAndPath.MatchString(source) {
+		return "https://" + source
+	}
+	return source
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/knadh/koanf/parsers/yaml"
@@ -20,6 +21,7 @@ import (
 type Config struct {
 	Log       LogConfig       `koanf:"log" json:"log"`
 	Workspace WorkspaceConfig `koanf:"workspace" json:"workspace"`
+	Tools     ToolsConfig     `koanf:"tools" json:"tools"`
 }
 
 // Managed app workspace config
@@ -42,6 +44,19 @@ type RotationConfig struct {
 	Compress   bool `koanf:"compress" json:"compress"`
 }
 
+// Tool config container
+type ToolsConfig struct {
+	Dir         string    `koanf:"dir" json:"dir"`
+	AutoInstall bool      `koanf:"auto_install" json:"auto_install"`
+	SCC         SCCConfig `koanf:"scc" json:"scc"`
+}
+
+// SCC config
+type SCCConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+}
+
 // Current is populated once at startup.
 var Current Config
 
@@ -61,6 +76,14 @@ func Defaults() Config {
 		},
 		Workspace: WorkspaceConfig{
 			Root: ".gitintel/workspaces",
+		},
+		Tools: ToolsConfig{
+			Dir:         ".gitintel/tools",
+			AutoInstall: false,
+			SCC: SCCConfig{
+				Path:    "", // Set to empty for auto-detect
+				Version: "", // Set to empty to automatically use latest version
+			},
 		},
 	}
 }
@@ -152,6 +175,16 @@ func (c Config) Validate() error {
 
 	if strings.TrimSpace(c.Workspace.Root) == "" {
 		return fmt.Errorf("workspace.root must not be empty")
+	}
+
+	var versionPattern = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+
+	// Inside Validate(), before the final return:
+	if strings.TrimSpace(c.Tools.Dir) == "" {
+		return fmt.Errorf("tools.dir must not be empty")
+	}
+	if v := c.Tools.SCC.Version; v != "" && !versionPattern.MatchString(v) {
+		return fmt.Errorf("tools.scc.version must be empty or look like v1.2.3")
 	}
 
 	return nil
