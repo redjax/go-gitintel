@@ -1,0 +1,48 @@
+---
+name: Release (manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: forgejo-runner-base
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build version string
+        id: version
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          base="$(tr -d '[:space:]' < .version)"
+          sha="$(git rev-parse --short=12 HEAD)"
+
+          echo "version=${base}-${sha}" >> "${GITHUB_OUTPUT}"
+          echo "[INFO] Manual release version: ${base}-${sha}"
+
+  release:
+    needs: prepare
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-versioned-release.yml@main
+    with:
+      ## Unversioned mode never opens a bump PR; the override supplies the
+      #  version and force-release skips the change detection result.
+      versioned: false
+      force-release: true
+      release-version: ${{ needs.prepare.outputs.version }}
+      tag-prefix: "v"
+
+      use-goreleaser: true
+      goreleaser-config: .goreleaser.yml
+      binary-name: gitintel
+
+      pipelinetemplates-ref: main
+      forgejo-endpoint: ${{ github.server_url }}/api/v1
+      repository: ${{ github.repository }}
+    secrets:
+      FJ_TOKEN: ${{ secrets.FJ_TOKEN }}

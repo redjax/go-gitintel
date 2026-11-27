@@ -1,0 +1,26 @@
+---
+name: Version Bump
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: "Version bump type."
+        type: choice
+        options:
+          - auto
+          - major
+          - minor
+          - patch
+        default: auto
+
+jobs:
+  bump:
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-version-bump.yml@main
+    with:
+      bump-type: ${{ github.event.inputs.bump_type || 'auto' }}
+      pipelinetemplates-ref: main
+      forgejo-endpoint: ${{ github.server_url }}/api/v1
+      repository: ${{ github.repository }}
+    secrets:
+      FJ_TOKEN: ${{ secrets.FJ_TOKEN }}
