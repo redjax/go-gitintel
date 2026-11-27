@@ -1,0 +1,42 @@
+###################################################################
+# Run Renovate to keep this repository's dependencies up to date.
+###################################################################
+
+name: Renovate
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Renovate mode"
+        required: false
+        default: "run"
+        type: choice
+        options:
+          - extract
+          - lookup
+          - run
+
+      log-level:
+        description: "Renovate log level"
+        required: false
+        default: "info"
+        type: choice
+        options:
+          - info
+          - debug
+          - trace
+
+jobs:
+  renovate:
+    uses: redjax/PipelineTemplates/.forgejo/workflows/renovate.yml@main
+    with:
+      mode: ${{ inputs.mode || 'run' }}
+      log-level: ${{ inputs.log-level || 'info' }}
+      repository: ${{ github.repository }}
+      forgejo-endpoint: ${{ vars.FJ_ENDPOINT }}
+    secrets:
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+      GH_COM_TOKEN: ${{ secrets.GH_COM_TOKEN }}
