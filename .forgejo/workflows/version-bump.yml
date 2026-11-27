@@ -23,4 +23,4 @@ jobs:
       forgejo-endpoint: ${{ github.server_url }}/api/v1
       repository: ${{ github.repository }}
     secrets:
-      FJ_TOKEN: ${{ secrets.FJ_TOKEN }}
+      FJ_TOKEN: ${{ secrets.RELEASE_TOKEN }}
