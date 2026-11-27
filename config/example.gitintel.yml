@@ -44,3 +44,11 @@ tools:
   gitleaks:
     path: ""
     version: ""
+
+  gitsizer:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of a git-sizer bin on your machine.
+    path: ""
+    ## https://github.com/github/git-sizer/releases
+    #  Leave empty to download the latest automatically
+    version: ""

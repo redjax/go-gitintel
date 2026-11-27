@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -89,4 +90,47 @@ func ensureFullHistory(ctx context.Context, dir, ref string) (int, error) {
 	}
 
 	return count, nil
+}
+
+// withIsolatedRepo creates a throwaway bare repository whose only reference
+// points at commit, with objects borrowed from the checkout through git
+// alternates. The checkout itself is never modified.
+func withIsolatedRepo(
+	ctx context.Context,
+	checkoutDir string,
+	commit string,
+	fn func(repoDir string) error,
+) (err error) {
+	gitDir, err := runGit(ctx, checkoutDir, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return err
+	}
+
+	repoDir, err := os.MkdirTemp("", "gitintel-sizer-*")
+	if err != nil {
+		return fmt.Errorf("create temporary repository: %w", err)
+	}
+
+	defer func() {
+		if removeErr := os.RemoveAll(repoDir); removeErr != nil {
+			err = errors.Join(err, fmt.Errorf("remove temporary repository: %w", removeErr))
+		}
+	}()
+
+	if _, err := runGit(ctx, repoDir, "init", "--bare", "--quiet"); err != nil {
+		return err
+	}
+
+	alternates := filepath.Join(repoDir, "objects", "info", "alternates")
+	objects := filepath.Join(gitDir, "objects")
+
+	if err := os.WriteFile(alternates, []byte(objects+"\n"), 0o600); err != nil {
+		return fmt.Errorf("link checkout objects: %w", err)
+	}
+
+	if _, err := runGit(ctx, repoDir, "update-ref", "refs/heads/main", commit); err != nil {
+		return err
+	}
+
+	return fn(repoDir)
 }

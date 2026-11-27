@@ -51,6 +51,7 @@ type ToolsConfig struct {
 	AutoInstall bool           `koanf:"auto_install" json:"auto_install"`
 	SCC         SCCConfig      `koanf:"scc" json:"scc"`
 	Gitleaks    GitleaksConfig `koanf:"gitleaks" json:"gitleaks"`
+	GitSizer    GitSizerConfig `koanf:"git_sizer" json:"git_sizer"`
 }
 
 // SCC config
@@ -61,6 +62,12 @@ type SCCConfig struct {
 
 // Gitleaks config
 type GitleaksConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+}
+
+// git-sizer config
+type GitSizerConfig struct {
 	Path    string `koanf:"path" json:"path"`
 	Version string `koanf:"version" json:"version"`
 }
@@ -107,6 +114,10 @@ func Defaults() Config {
 				Version: "", // Set to empty to automatically use latest version
 			},
 			Gitleaks: GitleaksConfig{
+				Path:    "",
+				Version: "",
+			},
+			GitSizer: GitSizerConfig{
 				Path:    "",
 				Version: "",
 			},
@@ -210,8 +221,9 @@ func (c Config) Validate() error {
 	var versionPattern = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
 	for name, version := range map[string]string{
-		"scc":      c.Tools.SCC.Version,
-		"gitleaks": c.Tools.Gitleaks.Version,
+		"scc":       c.Tools.SCC.Version,
+		"gitleaks":  c.Tools.Gitleaks.Version,
+		"git_sizer": c.Tools.GitSizer.Version,
 	} {
 		if version != "" && !versionPattern.MatchString(version) {
 			return fmt.Errorf("tools.%s.version must be empty or look like v1.2.3", name)
