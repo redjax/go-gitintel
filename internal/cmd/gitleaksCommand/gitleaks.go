@@ -1,4 +1,4 @@
-package gitleakscommand
+package gitleakscmd
 
 import (
 	"errors"
@@ -16,15 +16,17 @@ func NewCommand() *cobra.Command {
 		output         string
 		redact         bool
 		failOnFindings bool
+		history        bool
 	)
 
 	command := &cobra.Command{
 		Use:     "gitleaks <repository>",
 		Aliases: []string{"secrets"},
-		Short:   "Scan a repository's files for secrets with gitleaks",
+		Short:   "Scan a repository for secrets with gitleaks",
 		Long: "Clone or refresh a repository in the workspace cache, " +
-			"then scan its checked-out files for secrets.\n" +
-			"Git history is not scanned.",
+			"then scan it for secrets.\n" +
+			"By default only the checked-out files are scanned. " +
+			"Use --history to scan the full git history.",
 		Args: cobra.ExactArgs(1),
 
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -37,6 +39,7 @@ func NewCommand() *cobra.Command {
 					Format:        format,
 					ReportPath:    output,
 					Redact:        redact,
+					History:       history,
 					Stdout:        cmd.OutOrStdout(),
 					Stderr:        cmd.ErrOrStderr(),
 
@@ -68,6 +71,8 @@ func NewCommand() *cobra.Command {
 		"Redact secret values in output")
 	command.Flags().BoolVar(&failOnFindings, "fail-on-findings", true,
 		"Exit with an error when secrets are found")
+	command.Flags().BoolVar(&history, "history", false,
+		"Scan every commit in the ref's history instead of the checked-out files (downloads full history)")
 
 	return command
 }

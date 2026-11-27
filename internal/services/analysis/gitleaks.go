@@ -31,6 +31,9 @@ type GitleaksOptions struct {
 	WorkspaceRoot string
 	Repository    string
 	Ref           string
+	// History scans every reachable commit with `gitleaks git` instead of
+	// the checked-out files with `gitleaks dir`. It downloads full history.
+	History bool
 
 	Executable  string // tools.gitleaks.path
 	Version     string // tools.gitleaks.version
@@ -51,6 +54,8 @@ type GitleaksResult struct {
 	Commit        string
 	Findings      bool
 	Duration      time.Duration
+	History       bool
+	Commits       int // Commits scanned; zero unless History is set.
 }
 
 // RunGitleaks scans the checked-out files, not the git history.
@@ -102,6 +107,17 @@ func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, 
 			"format", options.Format,
 		)
 
+		commits := 0
+		if options.History {
+			var err error
+			commits, err = ensureFullHistory(ctx, checkout.Path, options.Ref)
+			if err != nil {
+				return fmt.Errorf("prepare git history: %w", err)
+			}
+
+			slog.Info("scanning git history", "commits", commits)
+		}
+
 		started := time.Now()
 
 		code, err := runCommand(
@@ -120,6 +136,8 @@ func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, 
 			WorkspacePath: checkout.Path,
 			Commit:        checkout.Commit,
 			Duration:      time.Since(started),
+			History:       options.History,
+			Commits:       commits,
 		}
 
 		switch code {
@@ -144,8 +162,13 @@ func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, 
 }
 
 func gitleaksArgs(options GitleaksOptions, reportPath string) []string {
+	subcommand := "dir"
+	if options.History {
+		subcommand = "git"
+	}
+
 	args := []string{
-		"dir",
+		subcommand,
 		"--no-banner",
 		"--no-color",
 		"--exit-code", strconv.Itoa(gitleaksFindingsExitCode),

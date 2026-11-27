@@ -50,6 +50,8 @@ env/
 log/
 logs/
 
+## App Data
+reports/*
 
 ###################################
 # Keep this section at the bottom #
