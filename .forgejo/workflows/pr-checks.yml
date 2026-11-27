@@ -58,12 +58,24 @@ jobs:
           TESTS_RESULT: ${{ needs.go-tests.result }}
           GORELEASER_RESULT: ${{ needs.goreleaser-check.result }}
         run: |
-          echo "Go tests workflow result:     $TESTS_RESULT"
-          echo "GoReleaser workflow result:   $GORELEASER_RESULT"
+          set -euo pipefail
 
-          if [[ "$TESTS_RESULT" != "success" || "$GORELEASER_RESULT" != "success" ]]; then
-            echo "[ERROR] PR checks did not complete successfully."
-            exit 1
-          fi
+          echo "Go tests workflow result:     ${TESTS_RESULT}"
+          echo "GoReleaser workflow result:   ${GORELEASER_RESULT}"
 
-          echo "PR checks passed."
+          ## A check passes when it succeeded or was not required (skipped).
+          #  Failed or cancelled checks fail the gate.
+          for name in TESTS_RESULT GORELEASER_RESULT; do
+            result="${!name}"
+
+            case "${result}" in
+              success | skipped)
+                ;;
+              *)
+                echo "::error::${name} was '${result}'; PR checks did not complete successfully."
+                exit 1
+                ;;
+            esac
+          done
+
+          echo "PR checks passed or were not required."
