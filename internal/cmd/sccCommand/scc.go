@@ -29,6 +29,7 @@ func NewCommand() *cobra.Command {
 					Repository:    args[0],
 					Ref:           ref,
 					Format:        format,
+					RunsDir:       config.RunsDir(),
 					Stdout:        cmd.OutOrStdout(),
 					Stderr:        cmd.ErrOrStderr(),
 

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"ingit.dev/redjax/go-gitintel/internal/services/runs"
 	"ingit.dev/redjax/go-gitintel/internal/services/tools"
 	"ingit.dev/redjax/go-gitintel/internal/services/workspace"
 )
@@ -31,9 +32,6 @@ type GitleaksOptions struct {
 	WorkspaceRoot string
 	Repository    string
 	Ref           string
-	// History scans every reachable commit with `gitleaks git` instead of
-	// the checked-out files with `gitleaks dir`. It downloads full history.
-	History bool
 
 	Executable  string // tools.gitleaks.path
 	Version     string // tools.gitleaks.version
@@ -45,6 +43,13 @@ type GitleaksOptions struct {
 	ReportPath string
 	Redact     bool
 
+	// History scans every reachable commit with `gitleaks git` instead of
+	// the checked-out files with `gitleaks dir`. It downloads full history.
+	History bool
+
+	// RunsDir is where run manifests are written. Empty disables recording.
+	RunsDir string
+
 	Stdout io.Writer
 	Stderr io.Writer
 }
@@ -54,12 +59,49 @@ type GitleaksResult struct {
 	Commit        string
 	Findings      bool
 	Duration      time.Duration
-	History       bool
-	Commits       int // Commits scanned; zero unless History is set.
+
+	History bool
+	Commits int // Commits reachable from HEAD; zero unless History is set.
+
+	ToolPath    string
+	ToolVersion string
 }
 
-// RunGitleaks scans the checked-out files, not the git history.
+// RunGitleaks scans a repository and records a run manifest.
 func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, error) {
+	started := time.Now()
+	result, err := runGitleaks(ctx, options)
+
+	mode := "tree"
+	if options.History {
+		mode = "history"
+	}
+
+	report := ""
+	if options.ReportPath != "" {
+		if absolute, absErr := filepath.Abs(options.ReportPath); absErr == nil {
+			report = absolute
+		}
+	}
+
+	recordRun(options.RunsDir, started, runs.Manifest{
+		Tool:         "gitleaks",
+		ToolVersion:  result.ToolVersion,
+		ToolPath:     result.ToolPath,
+		Mode:         mode,
+		Format:       options.Format,
+		Repository:   options.Repository,
+		Ref:          options.Ref,
+		Commit:       result.Commit,
+		HistoryCount: result.Commits,
+		Workspace:    result.WorkspacePath,
+		Report:       report,
+	}, result.Findings, err)
+
+	return result, err
+}
+
+func runGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, error) {
 	if err := ctx.Err(); err != nil {
 		return GitleaksResult{}, err
 	}
@@ -93,6 +135,8 @@ func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, 
 		return GitleaksResult{}, err
 	}
 
+	toolVersion := tools.VersionOf(ctx, "gitleaks", executable)
+
 	var result GitleaksResult
 
 	err = withCheckout(ctx, checkoutRequest{
@@ -109,10 +153,10 @@ func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, 
 
 		commits := 0
 		if options.History {
-			var err error
-			commits, err = ensureFullHistory(ctx, checkout.Path, options.Ref)
-			if err != nil {
-				return fmt.Errorf("prepare git history: %w", err)
+			var historyErr error
+			commits, historyErr = ensureFullHistory(ctx, checkout.Path, options.Ref)
+			if historyErr != nil {
+				return fmt.Errorf("prepare git history: %w", historyErr)
 			}
 
 			slog.Info("scanning git history", "commits", commits)
@@ -138,6 +182,8 @@ func RunGitleaks(ctx context.Context, options GitleaksOptions) (GitleaksResult, 
 			Duration:      time.Since(started),
 			History:       options.History,
 			Commits:       commits,
+			ToolPath:      executable,
+			ToolVersion:   toolVersion,
 		}
 
 		switch code {
@@ -199,9 +245,7 @@ func (o GitleaksOptions) validate() error {
 			return fmt.Errorf("format %q requires an output path", o.Format)
 		}
 	default:
-		return fmt.Errorf(
-			"gitleaks format must be text, json, sarif, csv, or junit",
-		)
+		return errors.New("gitleaks format must be text, json, sarif, csv, or junit")
 	}
 
 	if o.Stdout == nil || o.Stderr == nil {

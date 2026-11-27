@@ -22,6 +22,7 @@ type Config struct {
 	Log       LogConfig       `koanf:"log" json:"log"`
 	Workspace WorkspaceConfig `koanf:"workspace" json:"workspace"`
 	Tools     ToolsConfig     `koanf:"tools" json:"tools"`
+	Runs      RunsConfig      `koanf:"runs" json:"runs"`
 }
 
 // Managed app workspace config
@@ -64,8 +65,22 @@ type GitleaksConfig struct {
 	Version string `koanf:"version" json:"version"`
 }
 
+// Run manifest config
+type RunsConfig struct {
+	Enabled bool   `koanf:"enabled" json:"enabled"`
+	Dir     string `koanf:"dir" json:"dir"`
+}
+
 // Current is populated once at startup.
 var Current Config
+
+// RunsDir returns the run manifest directory, or "" when recording is disabled.
+func RunsDir() string {
+	if !Current.Runs.Enabled {
+		return ""
+	}
+	return Current.Runs.Dir
+}
 
 // Set config defaults for when no option is provided.
 // This is used by the `Load` function to populate the global config.
@@ -95,6 +110,10 @@ func Defaults() Config {
 				Path:    "",
 				Version: "",
 			},
+		},
+		Runs: RunsConfig{
+			Enabled: true,
+			Dir:     ".gitintel/runs",
 		},
 	}
 }
@@ -197,6 +216,10 @@ func (c Config) Validate() error {
 		if version != "" && !versionPattern.MatchString(version) {
 			return fmt.Errorf("tools.%s.version must be empty or look like v1.2.3", name)
 		}
+	}
+
+	if c.Runs.Enabled && strings.TrimSpace(c.Runs.Dir) == "" {
+		return fmt.Errorf("runs.dir must not be empty when runs.enabled is true")
 	}
 
 	return nil

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"ingit.dev/redjax/go-gitintel/internal/services/runs"
 	"ingit.dev/redjax/go-gitintel/internal/services/tools"
 	"ingit.dev/redjax/go-gitintel/internal/services/workspace"
 )
@@ -34,16 +35,42 @@ type SCCOptions struct {
 	Version     string // tools.scc.version; empty means the latest release
 	ToolsDir    string // tools.dir
 	AutoInstall bool   // tools.auto_install
+
+	// RunsDir is where run manifests are written. Empty disables recording.
+	RunsDir string
 }
 
 type SCCResult struct {
 	WorkspacePath string
 	Commit        string
 	Duration      time.Duration
+
+	ToolPath    string
+	ToolVersion string
 }
 
-// RunSCC prepares a checkout and keeps its workspace lock held until scc exits.
+// RunSCC scans a repository and records a run manifest.
 func RunSCC(ctx context.Context, options SCCOptions) (SCCResult, error) {
+	started := time.Now()
+	result, err := runSCC(ctx, options)
+
+	recordRun(options.RunsDir, started, runs.Manifest{
+		Tool:        "scc",
+		ToolVersion: result.ToolVersion,
+		ToolPath:    result.ToolPath,
+		Mode:        "tree",
+		Format:      options.Format,
+		Repository:  options.Repository,
+		Ref:         options.Ref,
+		Commit:      result.Commit,
+		Workspace:   result.WorkspacePath,
+	}, false, err)
+
+	return result, err
+}
+
+// runSCC prepares a checkout and keeps its workspace lock held until scc exits.
+func runSCC(ctx context.Context, options SCCOptions) (SCCResult, error) {
 	if err := ctx.Err(); err != nil {
 		return SCCResult{}, err
 	}
@@ -64,6 +91,8 @@ func RunSCC(ctx context.Context, options SCCOptions) (SCCResult, error) {
 	if err != nil {
 		return SCCResult{}, err
 	}
+
+	toolVersion := tools.VersionOf(ctx, "scc", executable)
 
 	var result SCCResult
 
@@ -100,6 +129,8 @@ func RunSCC(ctx context.Context, options SCCOptions) (SCCResult, error) {
 			WorkspacePath: checkout.Path,
 			Commit:        checkout.Commit,
 			Duration:      time.Since(started),
+			ToolPath:      executable,
+			ToolVersion:   toolVersion,
 		}
 
 		slog.Info("scc completed", "commit", checkout.Commit, "duration", result.Duration)

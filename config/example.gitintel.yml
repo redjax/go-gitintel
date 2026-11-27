@@ -1,5 +1,6 @@
 ---
 workspace:
+  ## Where repository clones are cached
   root: .gitintel/workspaces
 
 log:
@@ -17,6 +18,14 @@ log:
     max_backups: 5
     max_age_days: 30
     compress: true
+
+runs:
+  ## Record a JSON manifest for every scan
+  #  (tool, version, repository, commit, status, duration, report path).
+  #  View them with `gitintel runs list` and `gitintel runs show <id>`.
+  enabled: true
+  ## Path will be created if it doesn't exist
+  dir: ".gitintel/runs"
 
 tools:
   ## Where managed tools are downloaded

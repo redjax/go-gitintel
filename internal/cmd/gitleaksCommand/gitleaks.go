@@ -40,6 +40,7 @@ func NewCommand() *cobra.Command {
 					ReportPath:    output,
 					Redact:        redact,
 					History:       history,
+					RunsDir:       config.RunsDir(),
 					Stdout:        cmd.OutOrStdout(),
 					Stderr:        cmd.ErrOrStderr(),
 

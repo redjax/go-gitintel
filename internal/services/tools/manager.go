@@ -12,8 +12,6 @@ import (
 	"time"
 )
 
-var dottedVersion = regexp.MustCompile(`\d+\.\d+\.\d+`)
-
 // Settings are the per-tool values from configuration.
 type Settings struct {
 	Executable string // tools.<tool>.path
@@ -29,7 +27,7 @@ type Status struct {
 	Name    string   `json:"name"`
 	Source  string   `json:"source"` // configured, system, managed, or none
 	Path    string   `json:"path,omitempty"`
-	Version string   `json:"version,omitempty"` // Managed copies only.
+	Version string   `json:"version,omitempty"`
 	Pinned  string   `json:"pinned_version,omitempty"`
 	Managed []string `json:"managed_versions"`
 	Latest  string   `json:"latest_version,omitempty"`
@@ -50,6 +48,41 @@ type UpdateResult struct {
 	Updated  bool
 	Pruned   []string
 	Pinned   string
+}
+
+var dottedVersion = regexp.MustCompile(`\d+\.\d+\.\d+`)
+
+// detectVersion runs a tool's version command. It returns "" if the tool
+// has none, fails, or prints something unrecognizable.
+func detectVersion(ctx context.Context, path string, args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	output, err := exec.CommandContext(ctx, path, args...).CombinedOutput()
+	if err != nil {
+		return ""
+	}
+
+	match := dottedVersion.FindString(string(output))
+	if match == "" {
+		return ""
+	}
+
+	// Match the v-prefixed tags used for managed versions.
+	return "v" + match
+}
+
+// VersionOf runs a known tool's version command. It returns "" if unknown.
+func VersionOf(ctx context.Context, name, path string) string {
+	build, ok := Lookup(name)
+	if !ok {
+		return ""
+	}
+	return detectVersion(ctx, path, build("").VersionArgs)
 }
 
 func NewManager(dir string, settings map[string]Settings) (*Manager, error) {
@@ -140,7 +173,9 @@ func (m *Manager) status(ctx context.Context, name string, checkLatest bool) Sta
 	if checkLatest {
 		latest, err := m.installer.LatestVersion(ctx, base)
 		if err != nil {
-			status.Note = strings.TrimSpace(status.Note + " could not check the latest version: " + err.Error())
+			status.Note = strings.TrimSpace(
+				status.Note + " could not check the latest version: " + err.Error(),
+			)
 		} else {
 			status.Latest = latest
 		}
@@ -285,7 +320,9 @@ func (m *Manager) Uninstall(ctx context.Context, name, version string) ([]string
 			return nil, fmt.Errorf("version must look like v1.2.3")
 		}
 		if !slices.Contains(versions, version) {
-			return nil, fmt.Errorf("%s %s is not installed in the managed tools directory", name, version)
+			return nil, fmt.Errorf(
+				"%s %s is not installed in the managed tools directory", name, version,
+			)
 		}
 		versions = []string{version}
 	}
@@ -303,28 +340,4 @@ func (m *Manager) Uninstall(ctx context.Context, name, version string) ([]string
 	}
 
 	return removed, nil
-}
-
-// detectVersion runs a tool's version command. It returns "" if the tool
-// has none, fails, or prints something unrecognizable.
-func detectVersion(ctx context.Context, path string, args []string) string {
-	if len(args) == 0 {
-		return ""
-	}
-
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
-	output, err := exec.CommandContext(ctx, path, args...).CombinedOutput()
-	if err != nil {
-		return ""
-	}
-
-	match := dottedVersion.FindString(string(output))
-	if match == "" {
-		return ""
-	}
-
-	// Match the v-prefixed tags used for managed versions.
-	return "v" + match
 }
