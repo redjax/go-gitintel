@@ -12,13 +12,13 @@ on:
 
 jobs:
   go-build:
-    uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@feat/forgejo-go-tests
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@main
     with:
       binary-name: gitintel
       build-package: ./cmd/gitintel
       base-sha: ${{ github.event.pull_request.base.sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
-      pipelinetemplates-ref: feat/forgejo-go-tests
+      pipelinetemplates-ref: main
       change-paths: |
         [
           "go.mod",

@@ -73,12 +73,11 @@ on:
         description: "PipelineTemplates branch, tag, or SHA that supplies the actions."
         type: string
         required: false
-        # default: "main"
-        default: "feat/forgejo-go-tests"
+        default: "main"
 
 jobs:
   go-test:
-    uses: redjax/pipelinetemplates/.forgejo/workflows/go-test.yml@feat/forgejo-go-tests
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-test.yml@main
     with:
       module-dir: ${{ github.event.inputs.module_dir }}
       packages: ${{ github.event.inputs.packages }}
