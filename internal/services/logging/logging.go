@@ -1,6 +1,7 @@
 package logging
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -15,6 +16,10 @@ import (
 // Setup installs the application's default logger.
 // The returned cleanup function must be called when execution finishes.
 func Setup(cfg config.LogConfig, console io.Writer) (func() error, error) {
+	if console == nil {
+		return nil, errors.New("console writer must not be nil")
+	}
+
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(cfg.Level)); err != nil {
 		return nil, fmt.Errorf("parse log level: %w", err)

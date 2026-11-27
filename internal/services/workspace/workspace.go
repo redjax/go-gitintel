@@ -22,6 +22,9 @@ var urlUserinfo = regexp.MustCompile(`(\w+://)[^/@\s]+@`)
 type Service struct {
 	root string
 	git  string
+
+	// allowFile permits file:// remotes. Tests set it; production never does.
+	allowFile bool
 }
 
 type Checkout struct {
@@ -291,6 +294,10 @@ func (s *Service) run(
 		"-c", "protocol.http.allow=always",
 		"-c", "protocol.ssh.allow=always",
 		"-c", "protocol.git.allow=always",
+	}
+
+	if s.allowFile {
+		options = append(options, "-c", "protocol.file.allow=always")
 	}
 
 	command := exec.CommandContext(

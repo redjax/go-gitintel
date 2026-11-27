@@ -17,9 +17,10 @@ import (
 const SchemaVersion = 1
 
 const (
-	StatusSuccess  = "success"
-	StatusFindings = "findings"
-	StatusError    = "error"
+	StatusSuccess    = "success"
+	StatusFindings   = "findings"
+	StatusError      = "error"
+	StatusNoPackages = "no_packages"
 )
 
 type Manifest struct {
@@ -43,9 +44,8 @@ type Manifest struct {
 }
 
 var (
-	credentials      = regexp.MustCompile(`(://)[^/@\s]+@`)
-	validID          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
-	StatusNoPackages = "no_packages"
+	credentials = regexp.MustCompile(`(://)[^/@\s]+@`)
+	validID     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 )
 
 func scrub(value string) string {
@@ -76,6 +76,10 @@ func (r *Recorder) Write(manifest Manifest) (string, error) {
 	)
 	manifest.Repository = scrub(manifest.Repository)
 	manifest.Error = scrub(manifest.Error)
+
+	if !validID.MatchString(manifest.ID) {
+		return "", fmt.Errorf("invalid run id %q", manifest.ID)
+	}
 
 	if err := os.MkdirAll(r.dir, 0o700); err != nil {
 		return "", fmt.Errorf("create runs directory: %w", err)
@@ -135,13 +139,13 @@ func (r *Recorder) Get(id string) (Manifest, error) {
 func (r *Recorder) List(limit int) ([]Manifest, error) {
 	entries, err := os.ReadDir(r.dir)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return []Manifest{}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read runs directory: %w", err)
 	}
 
-	var manifests []Manifest
+	manifests := []Manifest{}
 	for _, entry := range entries {
 		name := entry.Name()
 		if entry.IsDir() || !strings.HasSuffix(name, ".json") {

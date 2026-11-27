@@ -1,0 +1,96 @@
+---
+name: Go Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      module_dir:
+        description: "Path to the Go module root containing go.mod."
+        type: string
+        required: false
+        default: "."
+      packages:
+        description: "Space-separated package patterns, relative to the module."
+        type: string
+        required: false
+        default: "./..."
+      race:
+        description: "Enable the race detector (needs a C compiler on the runner)."
+        type: boolean
+        required: false
+        default: false
+      short:
+        description: "Pass -short."
+        type: boolean
+        required: false
+        default: false
+      verbose:
+        description: "Pass -v."
+        type: boolean
+        required: false
+        default: false
+      shuffle:
+        description: "Randomize test order (-shuffle=on)."
+        type: boolean
+        required: false
+        default: false
+      count:
+        description: "Value for -count. 1 bypasses the test cache."
+        type: string
+        required: false
+        default: "1"
+      timeout:
+        description: "Value for -timeout."
+        type: string
+        required: false
+        default: "10m"
+      build_tags:
+        description: "Comma-separated build tags."
+        type: string
+        required: false
+        default: ""
+      coverage:
+        description: "Collect coverage."
+        type: boolean
+        required: false
+        default: true
+      coverage_threshold:
+        description: "Minimum total coverage percent (blank for none)."
+        type: string
+        required: false
+        default: ""
+      extra_args:
+        description: "Extra go test arguments, such as -failfast or -run=TestAPI."
+        type: string
+        required: false
+        default: ""
+      upload_artifacts:
+        description: "Upload the test log and coverage files."
+        type: boolean
+        required: false
+        default: true
+      pipelinetemplates_ref:
+        description: "PipelineTemplates branch, tag, or SHA that supplies the actions."
+        type: string
+        required: false
+        # default: "main"
+        default: "feat/forgejo-go-tests"
+
+jobs:
+  go-test:
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-test.yml@feat/forgejo-go-tests
+    with:
+      module-dir: ${{ github.event.inputs.module_dir }}
+      packages: ${{ github.event.inputs.packages }}
+      race: ${{ github.event.inputs.race == 'true' }}
+      short: ${{ github.event.inputs.short == 'true' }}
+      verbose: ${{ github.event.inputs.verbose == 'true' }}
+      shuffle: ${{ github.event.inputs.shuffle == 'true' }}
+      count: ${{ github.event.inputs.count }}
+      timeout: ${{ github.event.inputs.timeout }}
+      build-tags: ${{ github.event.inputs.build_tags }}
+      coverage: ${{ github.event.inputs.coverage == 'true' }}
+      coverage-threshold: ${{ github.event.inputs.coverage_threshold }}
+      extra-args: ${{ github.event.inputs.extra_args }}
+      upload-artifacts: ${{ github.event.inputs.upload_artifacts == 'true' }}
+      pipelinetemplates-ref: ${{ github.event.inputs.pipelinetemplates_ref }}

@@ -26,11 +26,14 @@ import (
 	"github.com/gofrs/flock"
 )
 
-const (
-	maxDownloadBytes = 200 << 20
-	maxBinaryBytes   = 500 << 20
-	maxAPIBytes      = 10 << 20
+// The limits are variables so tests can lower them.
+var (
+	maxDownloadBytes int64 = 200 << 20
+	maxBinaryBytes   int64 = 500 << 20
+	maxAPIBytes      int64 = 10 << 20
 )
+
+const githubAPI = "https://api.github.com"
 
 var safeName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 var versionTag = regexp.MustCompile(`^v(\d+)\.(\d+)\.(\d+)$`)
@@ -50,8 +53,9 @@ type Spec struct {
 }
 
 type Installer struct {
-	root   string
-	client *http.Client
+	root    string
+	client  *http.Client
+	apiBase string
 }
 
 type release struct {
@@ -76,8 +80,9 @@ func NewInstaller(root string) (*Installer, error) {
 	}
 
 	return &Installer{
-		root:   absolute,
-		client: &http.Client{Timeout: 10 * time.Minute},
+		root:    absolute,
+		client:  &http.Client{Timeout: 10 * time.Minute},
+		apiBase: githubAPI,
 	}, nil
 }
 
@@ -96,11 +101,20 @@ func (i *Installer) binaryPath(spec Spec) string {
 
 func validateSpec(spec Spec) error {
 	if !safeName.MatchString(spec.Name) ||
-		!safeName.MatchString(spec.Version) ||
 		!safeName.MatchString(spec.Owner) ||
 		!safeName.MatchString(spec.Repo) ||
 		spec.AssetName == nil {
 		return errors.New("invalid tool specification")
+	}
+
+	return ValidateVersion(spec.Version)
+}
+
+// ValidateVersion reports whether version is a release tag the tool manager
+// can install, list, update, and remove: exactly vMAJOR.MINOR.PATCH.
+func ValidateVersion(version string) error {
+	if !versionTag.MatchString(version) {
+		return fmt.Errorf("version must look like v1.2.3 (got %q)", version)
 	}
 	return nil
 }
@@ -170,7 +184,8 @@ func (i *Installer) LatestVersion(ctx context.Context, spec Spec) (string, error
 	}
 
 	endpoint := fmt.Sprintf(
-		"https://api.github.com/repos/%s/%s/releases/latest",
+		"%s/repos/%s/%s/releases/latest",
+		i.apiBase,
 		url.PathEscape(spec.Owner),
 		url.PathEscape(spec.Repo),
 	)
@@ -302,7 +317,8 @@ func (i *Installer) install(ctx context.Context, spec Spec) (_ string, err error
 
 func (i *Installer) fetchRelease(ctx context.Context, spec Spec) (release, error) {
 	endpoint := fmt.Sprintf(
-		"https://api.github.com/repos/%s/%s/releases/tags/%s",
+		"%s/repos/%s/%s/releases/tags/%s",
+		i.apiBase,
 		url.PathEscape(spec.Owner),
 		url.PathEscape(spec.Repo),
 		url.PathEscape(spec.Version),

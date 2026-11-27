@@ -11,6 +11,9 @@ import (
 	"runtime"
 )
 
+// commonBinDirs is a variable so tests can keep the host's tools out of Detect.
+var commonBinDirs = CommonBinDirs
+
 // Request describes how to find or install one tool.
 type Request struct {
 	Spec        func(version string) Spec
@@ -18,6 +21,8 @@ type Request struct {
 	Version     string // Empty means the latest release.
 	Dir         string // Managed tools directory.
 	AutoInstall bool
+
+	installer *Installer // Tests only; nil in production.
 }
 
 // Resolve picks an executable in this order:
@@ -26,6 +31,12 @@ type Request struct {
 //  3. the app-managed copy, downloaded if allowed
 func Resolve(ctx context.Context, req Request) (string, error) {
 	name := req.Spec("").Name
+
+	if req.Version != "" {
+		if err := ValidateVersion(req.Version); err != nil {
+			return "", fmt.Errorf("invalid tools.%s.version: %w", name, err)
+		}
+	}
 
 	if req.Executable != "" {
 		path, err := exec.LookPath(req.Executable)
@@ -62,9 +73,13 @@ func errNotFound(name string) error {
 }
 
 func resolveManaged(ctx context.Context, name string, req Request) (string, error) {
-	installer, err := NewInstaller(req.Dir)
-	if err != nil {
-		return "", err
+	installer := req.installer
+	if installer == nil {
+		var err error
+		installer, err = NewInstaller(req.Dir)
+		if err != nil {
+			return "", err
+		}
 	}
 
 	spec := req.Spec(req.Version)
@@ -133,7 +148,7 @@ func Detect(name string) (path string, found bool, err error) {
 		return "", false, fmt.Errorf("search PATH for %s: %w", name, err)
 	}
 
-	for _, dir := range CommonBinDirs() {
+	for _, dir := range commonBinDirs() {
 		candidate, err := exec.LookPath(filepath.Join(dir, name))
 		if err != nil {
 			continue

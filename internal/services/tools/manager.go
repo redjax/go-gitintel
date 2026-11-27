@@ -119,6 +119,12 @@ func (m *Manager) status(ctx context.Context, name string, checkLatest bool) Sta
 
 	status := Status{Name: name, Source: "none", Pinned: settings.Version}
 
+	if settings.Version != "" {
+		if err := ValidateVersion(settings.Version); err != nil {
+			status.Note = "tools." + name + ".version is invalid: " + err.Error()
+		}
+	}
+
 	versions, err := m.installer.InstalledVersions(base)
 	if err != nil {
 		status.Note = err.Error()
@@ -196,8 +202,10 @@ func (m *Manager) Install(ctx context.Context, name, version string) (InstallRes
 		version = m.settings[name].Version
 	}
 
-	if version != "" && !versionTag.MatchString(version) {
-		return InstallResult{}, fmt.Errorf("version must look like v1.2.3")
+	if version != "" {
+		if err := ValidateVersion(version); err != nil {
+			return InstallResult{}, err
+		}
 	}
 
 	if version == "" {
@@ -287,9 +295,16 @@ func (m *Manager) updateOne(ctx context.Context, name string, prune bool) (Updat
 	}
 
 	if prune {
+		pinned := m.settings[name].Version
+
 		for _, version := range versions {
 			// Never remove the latest release or anything newer.
 			if compareVersions(version, latest) >= 0 {
+				continue
+			}
+
+			// The configured pin is what actually runs; keep it.
+			if version == pinned {
 				continue
 			}
 
@@ -316,8 +331,8 @@ func (m *Manager) Uninstall(ctx context.Context, name, version string) ([]string
 	}
 
 	if version != "" {
-		if !versionTag.MatchString(version) {
-			return nil, fmt.Errorf("version must look like v1.2.3")
+		if err := ValidateVersion(version); err != nil {
+			return nil, err
 		}
 		if !slices.Contains(versions, version) {
 			return nil, fmt.Errorf(

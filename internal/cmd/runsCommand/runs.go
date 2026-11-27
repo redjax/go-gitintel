@@ -2,7 +2,9 @@ package runscmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -22,6 +24,16 @@ func NewCommand() *cobra.Command {
 	return command
 }
 
+// newRecorder opens the configured runs directory. The directory may be empty
+// when run recording is disabled, in which case there is nothing to inspect.
+func newRecorder() (*runs.Recorder, error) {
+	dir := config.Current.Runs.Dir
+	if strings.TrimSpace(dir) == "" {
+		return nil, errors.New("no runs directory is configured: set runs.dir to inspect recorded runs")
+	}
+	return runs.New(dir), nil
+}
+
 func newListCommand() *cobra.Command {
 	var limit int
 	var asJSON bool
@@ -32,7 +44,12 @@ func newListCommand() *cobra.Command {
 		Short:   "List recorded runs, newest first",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			manifests, err := runs.New(config.Current.Runs.Dir).List(limit)
+			recorder, err := newRecorder()
+			if err != nil {
+				return err
+			}
+
+			manifests, err := recorder.List(limit)
 			if err != nil {
 				return err
 			}
@@ -71,7 +88,12 @@ func newShowCommand() *cobra.Command {
 		Short: "Print one run manifest as JSON",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			manifest, err := runs.New(config.Current.Runs.Dir).Get(args[0])
+			recorder, err := newRecorder()
+			if err != nil {
+				return err
+			}
+
+			manifest, err := recorder.Get(args[0])
 			if err != nil {
 				return err
 			}

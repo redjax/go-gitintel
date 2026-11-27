@@ -12,13 +12,13 @@ on:
 
 jobs:
   go-build:
-    uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@main
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@feat/forgejo-go-tests
     with:
       binary-name: gitintel
       build-package: ./cmd/gitintel
       base-sha: ${{ github.event.pull_request.base.sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
-      pipelinetemplates-ref: main
+      pipelinetemplates-ref: feat/forgejo-go-tests
       change-paths: |
         [
           "go.mod",
@@ -32,6 +32,10 @@ jobs:
           "**/*.go"
         ]
 
+      run-tests: true
+      test-coverage: true
+      test-race: true
+
   pr-checks:
     name: PR Checks Complete
     needs:
@@ -43,11 +47,11 @@ jobs:
       - name: Verify Go checks
         shell: bash
         env:
-          BUILD_RESULT: ${{ needs.go-build.result }}
+          GO_RESULT: ${{ needs.go-build.result }}
         run: |
-          echo "Go build workflow result: $BUILD_RESULT"
+          echo "Go build and test workflow result: $GO_RESULT"
 
-          if [[ "$BUILD_RESULT" != "success" ]]; then
+          if [[ "$GO_RESULT" != "success" ]]; then
             echo "[ERROR] Go checks did not complete successfully."
             exit 1
           fi
