@@ -1,0 +1,38 @@
+---
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Release even if no Go files changed."
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  release:
+    uses: redjax/pipelinetemplates/.forgejo/workflows/go-versioned-release.yml@main
+    with:
+      ## Unversioned: tag and name releases after the commit.
+      versioned: false
+      use-commit-sha: true
+      tag-prefix: "v0.0.0-g"
+
+      use-goreleaser: true
+      goreleaser-config: .goreleaser.yml
+      binary-name: gitintel
+
+      ## Also release when the GoReleaser config changes.
+      change-paths: "go.mod go.sum cmd internal pkg .goreleaser.yml"
+      force-release: ${{ github.event.inputs.force_release == 'true' }}
+
+      pipelinetemplates-ref: main
+      forgejo-endpoint: ${{ github.server_url }}/api/v1
+      repository: ${{ github.repository }}
+    secrets:
+      FJ_TOKEN: ${{ secrets.RELEASE_TOKEN }}

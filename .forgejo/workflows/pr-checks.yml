@@ -11,14 +11,25 @@ on:
       - reopened
 
 jobs:
-  go-build:
+  go-tests:
     uses: redjax/pipelinetemplates/.forgejo/workflows/go-pr-checks.yml@main
     with:
-      binary-name: gitintel
-      build-package: ./cmd/gitintel
+      ## The GoReleaser snapshot below builds every platform, so only test here.
+      run-build: false
+      run-tests: true
+      test-coverage: true
+      test-race: true
       base-sha: ${{ github.event.pull_request.base.sha }}
       head-sha: ${{ github.event.pull_request.head.sha }}
       pipelinetemplates-ref: main
+
+  goreleaser-check:
+    uses: redjax/pipelinetemplates/.forgejo/workflows/goreleaser-pr-checks.yml@main
+    with:
+      base-sha: ${{ github.event.pull_request.base.sha }}
+      head-sha: ${{ github.event.pull_request.head.sha }}
+      pipelinetemplates-ref: main
+      upload-artifacts: false
       change-paths: |
         [
           "go.mod",
@@ -32,27 +43,26 @@ jobs:
           "**/*.go"
         ]
 
-      run-tests: true
-      test-coverage: true
-      test-race: true
-
   pr-checks:
     name: PR Checks Complete
     needs:
-      - go-build
+      - go-tests
+      - goreleaser-check
     if: always()
     runs-on: forgejo-runner-base
 
     steps:
-      - name: Verify Go checks
+      - name: Verify checks
         shell: bash
         env:
-          GO_RESULT: ${{ needs.go-build.result }}
+          TESTS_RESULT: ${{ needs.go-tests.result }}
+          GORELEASER_RESULT: ${{ needs.goreleaser-check.result }}
         run: |
-          echo "Go build and test workflow result: $GO_RESULT"
+          echo "Go tests workflow result:     $TESTS_RESULT"
+          echo "GoReleaser workflow result:   $GORELEASER_RESULT"
 
-          if [[ "$GO_RESULT" != "success" ]]; then
-            echo "[ERROR] Go checks did not complete successfully."
+          if [[ "$TESTS_RESULT" != "success" || "$GORELEASER_RESULT" != "success" ]]; then
+            echo "[ERROR] PR checks did not complete successfully."
             exit 1
           fi
 

@@ -1,0 +1,68 @@
+---
+version: 2
+
+project_name: gitintel
+
+## Build output. GoReleaser's default is "dist"; set explicitly so it is obvious.
+dist: ./dist
+
+before:
+  hooks:
+    ## Not `go mod tidy`: that can modify go.mod and make the tree "dirty",
+    #  which GoReleaser refuses to release from.
+    - go mod download
+
+builds:
+  - id: gitintel
+    main: ./cmd/gitintel
+    binary: gitintel
+
+    env:
+      - CGO_ENABLED=0
+
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+    flags:
+      - -trimpath
+
+    ## main.version, main.commit and main.date are only set if your main
+    #  package declares those variables. The linker silently ignores -X for
+    #  variables that do not exist, so this is safe to leave in place.
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+      - -X main.commit={{ .Commit }}
+      - -X main.date={{ .CommitDate }}
+
+    ## Same bytes for the same commit.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+      - "^chore:"
