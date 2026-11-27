@@ -47,11 +47,12 @@ type RotationConfig struct {
 
 // Tool config container
 type ToolsConfig struct {
-	Dir         string         `koanf:"dir" json:"dir"`
-	AutoInstall bool           `koanf:"auto_install" json:"auto_install"`
-	SCC         SCCConfig      `koanf:"scc" json:"scc"`
-	Gitleaks    GitleaksConfig `koanf:"gitleaks" json:"gitleaks"`
-	GitSizer    GitSizerConfig `koanf:"git_sizer" json:"git_sizer"`
+	Dir         string           `koanf:"dir" json:"dir"`
+	AutoInstall bool             `koanf:"auto_install" json:"auto_install"`
+	SCC         SCCConfig        `koanf:"scc" json:"scc"`
+	Gitleaks    GitleaksConfig   `koanf:"gitleaks" json:"gitleaks"`
+	GitSizer    GitSizerConfig   `koanf:"git_sizer" json:"git_sizer"`
+	OSVScanner  OSVScannerConfig `koanf:"osv_scanner" json:"osv_scanner"`
 }
 
 // SCC config
@@ -68,6 +69,12 @@ type GitleaksConfig struct {
 
 // git-sizer config
 type GitSizerConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+}
+
+// osv-scanner config
+type OSVScannerConfig struct {
 	Path    string `koanf:"path" json:"path"`
 	Version string `koanf:"version" json:"version"`
 }
@@ -118,6 +125,10 @@ func Defaults() Config {
 				Version: "",
 			},
 			GitSizer: GitSizerConfig{
+				Path:    "",
+				Version: "",
+			},
+			OSVScanner: OSVScannerConfig{
 				Path:    "",
 				Version: "",
 			},
@@ -221,9 +232,10 @@ func (c Config) Validate() error {
 	var versionPattern = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
 	for name, version := range map[string]string{
-		"scc":       c.Tools.SCC.Version,
-		"gitleaks":  c.Tools.Gitleaks.Version,
-		"git_sizer": c.Tools.GitSizer.Version,
+		"scc":         c.Tools.SCC.Version,
+		"gitleaks":    c.Tools.Gitleaks.Version,
+		"git_sizer":   c.Tools.GitSizer.Version,
+		"osv_scanner": c.Tools.OSVScanner.Version,
 	} {
 		if version != "" && !versionPattern.MatchString(version) {
 			return fmt.Errorf("tools.%s.version must be empty or look like v1.2.3", name)

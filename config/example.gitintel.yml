@@ -52,3 +52,11 @@ tools:
     ## https://github.com/github/git-sizer/releases
     #  Leave empty to download the latest automatically
     version: ""
+
+  osv_scanner:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of an osv-scanner bin on your machine.
+    path: ""
+    ## https://github.com/google/osv-scanner/releases
+    #  Leave empty to download the latest automatically
+    version: ""

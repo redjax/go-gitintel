@@ -3,9 +3,10 @@ package tools
 import "sort"
 
 var registry = map[string]func(version string) Spec{
-	"scc":       SCC,
-	"gitleaks":  Gitleaks,
-	"git-sizer": GitSizer,
+	"scc":         SCC,
+	"gitleaks":    Gitleaks,
+	"git-sizer":   GitSizer,
+	"osv-scanner": OSVScanner,
 }
 
 // Names returns the known tool names in alphabetical order.

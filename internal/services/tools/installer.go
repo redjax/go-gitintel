@@ -43,6 +43,10 @@ type Spec struct {
 	Version     string // Release tag, such as v4.1.0.
 	AssetName   func(version, goos, goarch string) (string, error)
 	VersionArgs []string // Arguments that make the tool print its version.
+
+	// RawBinary is true when the release asset is the executable itself
+	// rather than an archive containing it.
+	RawBinary bool
 }
 
 type Installer struct {
@@ -275,7 +279,11 @@ func (i *Installer) install(ctx context.Context, spec Spec) (_ string, err error
 	}
 
 	extracted := filepath.Join(staging, executableName(spec.Name))
-	if err := extract(archive, asset.Name, executableName(spec.Name), extracted); err != nil {
+	if spec.RawBinary {
+		if err := promoteRaw(archive, extracted); err != nil {
+			return "", err
+		}
+	} else if err := extract(archive, asset.Name, executableName(spec.Name), extracted); err != nil {
 		return "", err
 	}
 
@@ -452,6 +460,20 @@ func writeExecutable(source io.Reader, destination string) error {
 	}
 	if written > maxBinaryBytes {
 		return errors.New("extracted executable exceeded the allowed size")
+	}
+
+	return nil
+}
+
+// promoteRaw turns a verified download that is itself the executable into
+// the staged binary. The SHA-256 check in download() has already passed.
+func promoteRaw(downloaded, destination string) error {
+	if err := os.Chmod(downloaded, 0o700); err != nil {
+		return fmt.Errorf("make download executable: %w", err)
+	}
+
+	if err := os.Rename(downloaded, destination); err != nil {
+		return fmt.Errorf("stage executable: %w", err)
 	}
 
 	return nil

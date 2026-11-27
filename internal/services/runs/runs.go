@@ -43,8 +43,9 @@ type Manifest struct {
 }
 
 var (
-	credentials = regexp.MustCompile(`(://)[^/@\s]+@`)
-	validID     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+	credentials      = regexp.MustCompile(`(://)[^/@\s]+@`)
+	validID          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+	StatusNoPackages = "no_packages"
 )
 
 func scrub(value string) string {

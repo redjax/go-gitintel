@@ -7,6 +7,7 @@ import (
 	clonecmd "ingit.dev/redjax/go-gitintel/internal/cmd/cloneCommand"
 	gitleakscmd "ingit.dev/redjax/go-gitintel/internal/cmd/gitleaksCommand"
 	gitsizer "ingit.dev/redjax/go-gitintel/internal/cmd/gitsizerCommand"
+	osvscannercmd "ingit.dev/redjax/go-gitintel/internal/cmd/osvScannerCommand"
 	runscmd "ingit.dev/redjax/go-gitintel/internal/cmd/runsCommand"
 	scccmd "ingit.dev/redjax/go-gitintel/internal/cmd/sccCommand"
 	toolscmd "ingit.dev/redjax/go-gitintel/internal/cmd/toolsCommand"
@@ -94,6 +95,7 @@ func NewRootCommand() (*cobra.Command, func() error) {
 	root.AddCommand(toolscmd.NewCommand())
 	root.AddCommand(runscmd.NewCommand())
 	root.AddCommand(gitsizer.NewCommand())
+	root.AddCommand(osvscannercmd.NewCommand())
 
 	return root, func() error {
 		return cleanupLogging()

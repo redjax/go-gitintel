@@ -23,7 +23,7 @@ func recordRun(dir string, started time.Time, manifest runs.Manifest, findings b
 		manifest.Error = runErr.Error()
 	case findings:
 		manifest.Status = runs.StatusFindings
-	default:
+	case manifest.Status == "":
 		manifest.Status = runs.StatusSuccess
 	}
 

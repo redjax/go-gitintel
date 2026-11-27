@@ -32,9 +32,10 @@ func newManager() (*tools.Manager, error) {
 	t := config.Current.Tools
 
 	return tools.NewManager(t.Dir, map[string]tools.Settings{
-		"scc":       {Executable: t.SCC.Path, Version: t.SCC.Version},
-		"gitleaks":  {Executable: t.Gitleaks.Path, Version: t.Gitleaks.Version},
-		"git-sizer": {Executable: t.GitSizer.Path, Version: t.GitSizer.Version},
+		"scc":         {Executable: t.SCC.Path, Version: t.SCC.Version},
+		"gitleaks":    {Executable: t.Gitleaks.Path, Version: t.Gitleaks.Version},
+		"git-sizer":   {Executable: t.GitSizer.Path, Version: t.GitSizer.Version},
+		"osv-scanner": {Executable: t.OSVScanner.Path, Version: t.OSVScanner.Version},
 	})
 }
 
