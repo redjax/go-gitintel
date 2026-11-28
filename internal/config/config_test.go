@@ -95,10 +95,11 @@ func TestConfigJSONShape(t *testing.T) {
 	requireKeys("runs", object(top, "runs"), "enabled", "dir")
 
 	tools := object(top, "tools")
-	requireKeys("tools", tools, "dir", "auto_install", "scc", "gitleaks", "git_sizer", "osv_scanner", "trivy", "syft")
-	for _, name := range []string{"scc", "gitleaks", "git_sizer", "osv_scanner", "trivy", "syft"} {
+	requireKeys("tools", tools, "dir", "auto_install", "scc", "gitleaks", "git_sizer", "opengrep", "osv_scanner", "trivy", "syft")
+	for _, name := range []string{"scc", "gitleaks", "git_sizer", "opengrep", "osv_scanner", "trivy", "syft"} {
 		requireKeys("tools."+name, object(tools, name), "path", "version")
 	}
+	requireKeys("tools.opengrep", object(tools, "opengrep"), "rules", "ignore_file")
 }
 
 func TestExampleConfigIsValid(t *testing.T) {
@@ -313,14 +314,18 @@ func TestLoadEnvironmentKeyMapping(t *testing.T) {
 		{"GITINTEL_TOOLS__GITLEAKS__VERSION", "v8.30.1", func(c Config) any { return c.Tools.Gitleaks.Version }, "v8.30.1"},
 		{"GITINTEL_TOOLS__GIT_SIZER__PATH", "/bin/gs", func(c Config) any { return c.Tools.GitSizer.Path }, "/bin/gs"},
 		{"GITINTEL_TOOLS__GIT_SIZER__VERSION", "v1.5.0", func(c Config) any { return c.Tools.GitSizer.Version }, "v1.5.0"},
+		{"GITINTEL_TOOLS__OPENGREP__PATH", "/bin/og", func(c Config) any { return c.Tools.Opengrep.Path }, "/bin/og"},
+		{"GITINTEL_TOOLS__OPENGREP__VERSION", "v1.12.0", func(c Config) any { return c.Tools.Opengrep.Version }, "v1.12.0"},
+		{"GITINTEL_TOOLS__OPENGREP__RULES", "/data/rules", func(c Config) any { return c.Tools.Opengrep.Rules }, "/data/rules"},
+		{"GITINTEL_TOOLS__OPENGREP__IGNORE_FILE", "/data/ignore.txt", func(c Config) any { return c.Tools.Opengrep.IgnoreFile }, "/data/ignore.txt"},
 		{"GITINTEL_TOOLS__OSV_SCANNER__PATH", "/bin/osv", func(c Config) any { return c.Tools.OSVScanner.Path }, "/bin/osv"},
 		{"GITINTEL_TOOLS__OSV_SCANNER__VERSION", "v2.7.1", func(c Config) any { return c.Tools.OSVScanner.Version }, "v2.7.1"},
-		{"GITINTEL_RUNS__ENABLED", "false", func(c Config) any { return c.Runs.Enabled }, false},
-		{"GITINTEL_RUNS__DIR", "/data/runs", func(c Config) any { return c.Runs.Dir }, "/data/runs"},
 		{"GITINTEL_TOOLS__TRIVY__PATH", "/bin/trivy", func(c Config) any { return c.Tools.Trivy.Path }, "/bin/trivy"},
 		{"GITINTEL_TOOLS__TRIVY__VERSION", "v0.76.2", func(c Config) any { return c.Tools.Trivy.Version }, "v0.76.2"},
 		{"GITINTEL_TOOLS__SYFT__PATH", "/bin/syft", func(c Config) any { return c.Tools.Syft.Path }, "/bin/syft"},
 		{"GITINTEL_TOOLS__SYFT__VERSION", "v1.57.2", func(c Config) any { return c.Tools.Syft.Version }, "v1.57.2"},
+		{"GITINTEL_RUNS__ENABLED", "false", func(c Config) any { return c.Runs.Enabled }, false},
+		{"GITINTEL_RUNS__DIR", "/data/runs", func(c Config) any { return c.Runs.Dir }, "/data/runs"},
 	}
 
 	for _, tc := range cases {
@@ -649,19 +654,27 @@ func TestValidate(t *testing.T) {
 		{"gitleaks version too short", func(c *Config) { c.Tools.Gitleaks.Version = "v8.30" }, "tools.gitleaks.version"},
 		{"git-sizer version latest", func(c *Config) { c.Tools.GitSizer.Version = "latest" }, "tools.git_sizer.version"},
 		{"osv-scanner prerelease", func(c *Config) { c.Tools.OSVScanner.Version = "v2.7.1-rc1" }, "tools.osv_scanner.version"},
+		{"trivy version without v", func(c *Config) { c.Tools.Trivy.Version = "0.76.2" }, "tools.trivy.version"},
+		{"syft version without v", func(c *Config) { c.Tools.Syft.Version = "1.57.2" }, "tools.syft.version"},
+		{"syft version latest", func(c *Config) { c.Tools.Syft.Version = "latest" }, "tools.syft.version"},
+		{"opengrep version without v", func(c *Config) { c.Tools.Opengrep.Version = "1.12.0" }, "tools.opengrep.version"},
+		{"opengrep version latest", func(c *Config) { c.Tools.Opengrep.Version = "latest" }, "tools.opengrep.version"},
+		{"opengrep prerelease", func(c *Config) { c.Tools.Opengrep.Version = "v2.0.0-alpha.3" }, "tools.opengrep.version"},
+		{"opengrep rules and ignore file are not validated", func(c *Config) {
+			c.Tools.Opengrep.Rules = "any source, checked when opengrep runs"
+			c.Tools.Opengrep.IgnoreFile = "any/path"
+		}, ""},
 		{"version with four parts", func(c *Config) { c.Tools.SCC.Version = "v1.2.3.4" }, "tools.scc.version"},
 		{"version uppercase V", func(c *Config) { c.Tools.SCC.Version = "V1.2.3" }, "tools.scc.version"},
 		{"version with trailing space", func(c *Config) { c.Tools.SCC.Version = "v1.2.3 " }, "tools.scc.version"},
 		{"version with leading space", func(c *Config) { c.Tools.SCC.Version = " v1.2.3" }, "tools.scc.version"},
 		{"version with trailing newline", func(c *Config) { c.Tools.SCC.Version = "v1.2.3\n" }, "tools.scc.version"},
 		{"version zero", func(c *Config) { c.Tools.SCC.Version = "v0.0.0" }, ""},
-		{"trivy version without v", func(c *Config) { c.Tools.Trivy.Version = "0.76.2" }, "tools.trivy.version"},
-		{"syft version without v", func(c *Config) { c.Tools.Syft.Version = "1.57.2" }, "tools.syft.version"},
-		{"syft version latest", func(c *Config) { c.Tools.Syft.Version = "latest" }, "tools.syft.version"},
 		{"valid pinned versions", func(c *Config) {
 			c.Tools.SCC.Version = "v4.1.0"
 			c.Tools.Gitleaks.Version = "v8.30.1"
 			c.Tools.GitSizer.Version = "v1.5.0"
+			c.Tools.Opengrep.Version = "v1.12.0"
 			c.Tools.OSVScanner.Version = "v2.7.1"
 			c.Tools.Trivy.Version = "v0.76.2"
 			c.Tools.Syft.Version = "v1.57.2"
@@ -822,6 +835,7 @@ func TestDefaultValuesArePinned(t *testing.T) {
 		"scc":         {d.Tools.SCC.Path, d.Tools.SCC.Version},
 		"gitleaks":    {d.Tools.Gitleaks.Path, d.Tools.Gitleaks.Version},
 		"git_sizer":   {d.Tools.GitSizer.Path, d.Tools.GitSizer.Version},
+		"opengrep":    {d.Tools.Opengrep.Path, d.Tools.Opengrep.Version},
 		"osv_scanner": {d.Tools.OSVScanner.Path, d.Tools.OSVScanner.Version},
 		"trivy":       {d.Tools.Trivy.Path, d.Tools.Trivy.Version},
 		"syft":        {d.Tools.Syft.Path, d.Tools.Syft.Version},
@@ -829,6 +843,9 @@ func TestDefaultValuesArePinned(t *testing.T) {
 		if tool != [2]string{"", ""} {
 			t.Errorf("tools.%s should default to auto-detect and the latest version, got %v", name, tool)
 		}
+	}
+	if d.Tools.Opengrep != (OpengrepConfig{}) {
+		t.Errorf("opengrep must not default to any rule source, got %+v", d.Tools.Opengrep)
 	}
 	if !d.Runs.Enabled || d.Runs.Dir != ".gitintel/runs" {
 		t.Errorf("runs = %+v", d.Runs)
@@ -857,7 +874,7 @@ func TestTrivyConfig(t *testing.T) {
 }
 
 func TestTrivyVersionFromEnvironment(t *testing.T) {
-	t.Chdir(t.TempDir())
+	isolate(t)
 	t.Setenv("GITINTEL_TOOLS__TRIVY__VERSION", "v0.76.2")
 
 	cfg, err := Load("", nil)
@@ -901,4 +918,80 @@ func TestSyftVersionFromEnvironment(t *testing.T) {
 	if cfg.Tools.Syft.Version != "v1.57.2" {
 		t.Fatalf("version = %q", cfg.Tools.Syft.Version)
 	}
+}
+
+func TestOpengrepConfig(t *testing.T) {
+	t.Run("defaults are empty", func(t *testing.T) {
+		if got := Defaults().Tools.Opengrep; got != (OpengrepConfig{}) {
+			t.Fatalf("defaults = %+v", got)
+		}
+	})
+
+	t.Run("version validation", func(t *testing.T) {
+		for version, valid := range map[string]bool{
+			"": true, "v1.12.0": true, "1.12.0": false, "latest": false, "v1.12": false,
+		} {
+			cfg := Defaults()
+			cfg.Tools.Opengrep.Version = version
+
+			err := cfg.Validate()
+			if valid && err != nil {
+				t.Errorf("%q: unexpected error: %v", version, err)
+			}
+			if !valid && (err == nil || !strings.Contains(err.Error(), "tools.opengrep.version")) {
+				t.Errorf("%q: got %v, want a tools.opengrep.version error", version, err)
+			}
+		}
+	})
+
+	t.Run("yaml sets rules and ignore file", func(t *testing.T) {
+		isolate(t)
+		writeFile(t, "gitintel.yml", `
+tools:
+  opengrep:
+    rules: "git+https://example.com/rules.git#v1"
+    ignore_file: ".opengrep-ignore"
+`)
+
+		got, err := Load("", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := OpengrepConfig{
+			Rules:      "git+https://example.com/rules.git#v1",
+			IgnoreFile: ".opengrep-ignore",
+		}
+		if got.Tools.Opengrep != want {
+			t.Errorf("opengrep = %+v, want %+v", got.Tools.Opengrep, want)
+		}
+	})
+
+	t.Run("environment beats yaml", func(t *testing.T) {
+		isolate(t)
+		writeFile(t, "gitintel.yml", "tools:\n  opengrep:\n    rules: from-yaml\n    ignore_file: ignore-from-yaml\n")
+		t.Setenv("GITINTEL_TOOLS__OPENGREP__RULES", "from-env")
+
+		got, err := Load("", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got.Tools.Opengrep.Rules != "from-env" {
+			t.Errorf("rules = %q, want the environment value", got.Tools.Opengrep.Rules)
+		}
+		if got.Tools.Opengrep.IgnoreFile != "ignore-from-yaml" {
+			t.Errorf("ignore_file = %q, want the yaml value to survive", got.Tools.Opengrep.IgnoreFile)
+		}
+	})
+
+	t.Run("invalid pinned version from the environment", func(t *testing.T) {
+		isolate(t)
+		t.Setenv("GITINTEL_TOOLS__OPENGREP__VERSION", "1.12.0")
+
+		_, err := Load("", nil)
+		if err == nil || !strings.Contains(err.Error(), "tools.opengrep.version") {
+			t.Fatalf("err = %v", err)
+		}
+	})
 }

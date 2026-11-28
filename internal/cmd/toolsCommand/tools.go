@@ -35,6 +35,7 @@ func newManager() (*tools.Manager, error) {
 		"scc":         {Executable: t.SCC.Path, Version: t.SCC.Version},
 		"gitleaks":    {Executable: t.Gitleaks.Path, Version: t.Gitleaks.Version},
 		"git-sizer":   {Executable: t.GitSizer.Path, Version: t.GitSizer.Version},
+		"opengrep":    {Executable: t.Opengrep.Path, Version: t.Opengrep.Version},
 		"osv-scanner": {Executable: t.OSVScanner.Path, Version: t.OSVScanner.Version},
 		"trivy":       {Executable: t.Trivy.Path, Version: t.Trivy.Version},
 		"syft":        {Executable: t.Syft.Path, Version: t.Syft.Version},

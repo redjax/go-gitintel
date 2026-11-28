@@ -211,7 +211,7 @@ func TestManagerInstall(t *testing.T) {
 		_, err := m.Install(ctx, "nope", "")
 		if err == nil ||
 			!strings.Contains(err.Error(), `unknown tool "nope"`) ||
-			!strings.Contains(err.Error(), "known tools: git-sizer, gitleaks, osv-scanner, scc") {
+			!strings.Contains(err.Error(), "known tools: "+strings.Join(Names(), ", ")) {
 			t.Fatalf("err = %v", err)
 		}
 	})

@@ -20,6 +20,14 @@ func TestAssetNames(t *testing.T) {
 		{"git-sizer", "v1.5.0", "linux", "arm64", "git-sizer-1.5.0-linux-arm64.zip"},
 		{"git-sizer", "v1.5.0", "windows", "386", "git-sizer-1.5.0-windows-386.zip"},
 
+		{"opengrep", "v2.1.0", "linux", "amd64", "opengrep_linux_x86"},
+		{"opengrep", "v2.1.0", "linux", "arm64", "opengrep_linux_aarch64"},
+		{"opengrep", "v2.1.0", "darwin", "amd64", "opengrep_osx_x86"},
+		{"opengrep", "v2.1.0", "darwin", "arm64", "opengrep_osx_arm64"},
+		{"opengrep", "2.1.0", "linux", "amd64", "opengrep_linux_x86"},
+		{"opengrep", "v1.12.0", "linux", "amd64", "opengrep_manylinux_x86"},
+		{"opengrep", "v1.12.0", "linux", "arm64", "opengrep_manylinux_aarch64"},
+
 		{"osv-scanner", "v2.0.0", "linux", "amd64", "osv-scanner_linux_amd64"},
 		{"osv-scanner", "v2.0.0", "darwin", "arm64", "osv-scanner_darwin_arm64"},
 		{"osv-scanner", "v2.0.0", "windows", "amd64", "osv-scanner_windows_amd64.exe"},
@@ -80,10 +88,15 @@ func TestAssetNamesRejectUnsupportedPlatforms(t *testing.T) {
 	if _, err := osv("v1.0.0").AssetName("v1.0.0", "linux", "386"); err == nil {
 		t.Error("osv-scanner has no 32-bit release")
 	}
+
+	opengrep, _ := Lookup("opengrep")
+	if _, err := opengrep("v2.1.0").AssetName("v2.1.0", "windows", "amd64"); err == nil {
+		t.Error("opengrep ships Windows as a zip, which is not supported yet")
+	}
 }
 
 func TestRegistry(t *testing.T) {
-	if got, want := Names(), []string{"git-sizer", "gitleaks", "osv-scanner", "scc", "syft", "trivy"}; !slices.Equal(got, want) {
+	if got, want := Names(), []string{"git-sizer", "gitleaks", "opengrep", "osv-scanner", "scc", "syft", "trivy"}; !slices.Equal(got, want) {
 		t.Fatalf("Names() = %v, want %v", got, want)
 	}
 
@@ -91,9 +104,16 @@ func TestRegistry(t *testing.T) {
 		"scc":         {"boyter", "scc"},
 		"gitleaks":    {"gitleaks", "gitleaks"},
 		"git-sizer":   {"github", "git-sizer"},
+		"opengrep":    {"opengrep", "opengrep"},
 		"osv-scanner": {"google", "osv-scanner"},
 		"syft":        {"anchore", "syft"},
 		"trivy":       {"aquasecurity", "trivy"},
+	}
+
+	// Tools whose release asset is the executable itself, not an archive.
+	rawBinaries := map[string]bool{
+		"opengrep":    true,
+		"osv-scanner": true,
 	}
 
 	for name, build := range registry {
@@ -112,8 +132,8 @@ func TestRegistry(t *testing.T) {
 			if err := validateSpec(spec); err != nil {
 				t.Errorf("registered spec is invalid: %v", err)
 			}
-			if spec.RawBinary != (name == "osv-scanner") {
-				t.Errorf("RawBinary = %v", spec.RawBinary)
+			if spec.RawBinary != rawBinaries[name] {
+				t.Errorf("RawBinary = %v, want %v", spec.RawBinary, rawBinaries[name])
 			}
 			if build("").Name != name {
 				t.Error("building with an empty version must still identify the tool")

@@ -52,6 +52,7 @@ type ToolsConfig struct {
 	SCC         SCCConfig        `koanf:"scc" json:"scc"`
 	Gitleaks    GitleaksConfig   `koanf:"gitleaks" json:"gitleaks"`
 	GitSizer    GitSizerConfig   `koanf:"git_sizer" json:"git_sizer"`
+	Opengrep    OpengrepConfig   `koanf:"opengrep" json:"opengrep"`
 	OSVScanner  OSVScannerConfig `koanf:"osv_scanner" json:"osv_scanner"`
 	Trivy       TrivyConfig      `koanf:"trivy" json:"trivy"`
 	Syft        SyftConfig       `koanf:"syft" json:"syft"`
@@ -73,6 +74,19 @@ type GitleaksConfig struct {
 type GitSizerConfig struct {
 	Path    string `koanf:"path" json:"path"`
 	Version string `koanf:"version" json:"version"`
+}
+
+// Opengrep config
+type OpengrepConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+
+	// Rules is the default rule source: a file, directory, https URL, git+URL,
+	// or registry pack. gitintel bundles no rules and has no default.
+	Rules string `koanf:"rules" json:"rules"`
+
+	// IgnoreFile is the default file of gitignore-style patterns to skip.
+	IgnoreFile string `koanf:"ignore_file" json:"ignore_file"`
 }
 
 // osv-scanner config
@@ -141,6 +155,14 @@ func Defaults() Config {
 			GitSizer: GitSizerConfig{
 				Path:    "",
 				Version: "",
+			},
+			Opengrep: OpengrepConfig{
+				Path:    "",
+				Version: "",
+				// No rules are bundled or assumed. Set a source here, or pass
+				// --rules, after checking the license of the rules you choose.
+				Rules:      "",
+				IgnoreFile: "",
 			},
 			OSVScanner: OSVScannerConfig{
 				Path:    "",
@@ -257,6 +279,7 @@ func (c Config) Validate() error {
 		"scc":         c.Tools.SCC.Version,
 		"gitleaks":    c.Tools.Gitleaks.Version,
 		"git_sizer":   c.Tools.GitSizer.Version,
+		"opengrep":    c.Tools.Opengrep.Version,
 		"osv_scanner": c.Tools.OSVScanner.Version,
 		"trivy":       c.Tools.Trivy.Version,
 		"syft":        c.Tools.Syft.Version,
@@ -273,7 +296,7 @@ func (c Config) Validate() error {
 	return nil
 }
 
-// Search for config file if explicitly passed, or by filenam in the current path.
+// Search for config file if explicitly passed, or by filename in the current path.
 func findConfig(explicit string) (string, error) {
 	if explicit != "" {
 		// The file provider will report missing/unreadable explicit files.

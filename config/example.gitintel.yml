@@ -53,6 +53,23 @@ tools:
     #  Leave empty to download the latest automatically
     version: ""
 
+  opengrep:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of an opengrep bin on your machine.
+    path: ""
+    ## https://github.com/opengrep/opengrep/releases
+    #  Leave empty to download the latest automatically
+    version: ""
+    ## Rule source: a file, a directory, an https URL, git+URL#ref, or a
+    #  registry pack such as p/default. gitintel bundles no rules and has
+    #  no default. Choose rules you are licensed to use. Semgrep's
+    #  community rules are under the Semgrep Rules License v1.0:
+    #  https://semgrep.dev/legal/rules-license/
+    #  "auto" sends the project URL to the registry.
+    rules: ""
+    ## File of gitignore-style patterns for paths to skip (no "!" lines).
+    ignore_file: ""
+
   osv_scanner:
     ## Leave empty to let app auto-detect.
     #  Otherwise, set to the path of an osv-scanner bin on your machine.

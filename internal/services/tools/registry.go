@@ -9,6 +9,7 @@ var registry = map[string]func(version string) Spec{
 	"scc":         SCC,
 	"gitleaks":    Gitleaks,
 	"git-sizer":   GitSizer,
+	"opengrep":    Opengrep,
 	"osv-scanner": OSVScanner,
 	"trivy":       Trivy,
 	"syft":        Syft,
