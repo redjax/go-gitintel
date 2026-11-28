@@ -28,3 +28,15 @@ jobs:
       repository: ${{ github.repository }}
     secrets:
       FJ_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+
+  ## Runs only when the release job opened a version bump PR.
+  merge-bump:
+    needs: release
+    if: ${{ needs.release.outputs.pr-number != '' }}
+    uses: redjax/pipelinetemplates/.forgejo/workflows/merge-version-bump.yml@main
+    with:
+      pr-number: ${{ needs.release.outputs.pr-number }}
+      forgejo-endpoint: ${{ github.server_url }}/api/v1
+      repository: ${{ github.repository }}
+    secrets:
+      FJ_TOKEN: ${{ secrets.RELEASE_TOKEN }}
