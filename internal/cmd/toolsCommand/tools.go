@@ -36,7 +36,8 @@ func newManager() (*tools.Manager, error) {
 		"gitleaks":    {Executable: t.Gitleaks.Path, Version: t.Gitleaks.Version},
 		"git-sizer":   {Executable: t.GitSizer.Path, Version: t.GitSizer.Version},
 		"osv-scanner": {Executable: t.OSVScanner.Path, Version: t.OSVScanner.Version},
-		"trivy":       {Executable: config.Current.Tools.Trivy.Path, Version: config.Current.Tools.Trivy.Version},
+		"trivy":       {Executable: t.Trivy.Path, Version: t.Trivy.Version},
+		"syft":        {Executable: t.Syft.Path, Version: t.Syft.Version},
 	})
 }
 

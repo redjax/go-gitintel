@@ -95,8 +95,8 @@ func TestConfigJSONShape(t *testing.T) {
 	requireKeys("runs", object(top, "runs"), "enabled", "dir")
 
 	tools := object(top, "tools")
-	requireKeys("tools", tools, "dir", "auto_install", "scc", "gitleaks", "git_sizer", "osv_scanner")
-	for _, name := range []string{"scc", "gitleaks", "git_sizer", "osv_scanner"} {
+	requireKeys("tools", tools, "dir", "auto_install", "scc", "gitleaks", "git_sizer", "osv_scanner", "trivy", "syft")
+	for _, name := range []string{"scc", "gitleaks", "git_sizer", "osv_scanner", "trivy", "syft"} {
 		requireKeys("tools."+name, object(tools, name), "path", "version")
 	}
 }
@@ -317,6 +317,10 @@ func TestLoadEnvironmentKeyMapping(t *testing.T) {
 		{"GITINTEL_TOOLS__OSV_SCANNER__VERSION", "v2.7.1", func(c Config) any { return c.Tools.OSVScanner.Version }, "v2.7.1"},
 		{"GITINTEL_RUNS__ENABLED", "false", func(c Config) any { return c.Runs.Enabled }, false},
 		{"GITINTEL_RUNS__DIR", "/data/runs", func(c Config) any { return c.Runs.Dir }, "/data/runs"},
+		{"GITINTEL_TOOLS__TRIVY__PATH", "/bin/trivy", func(c Config) any { return c.Tools.Trivy.Path }, "/bin/trivy"},
+		{"GITINTEL_TOOLS__TRIVY__VERSION", "v0.76.2", func(c Config) any { return c.Tools.Trivy.Version }, "v0.76.2"},
+		{"GITINTEL_TOOLS__SYFT__PATH", "/bin/syft", func(c Config) any { return c.Tools.Syft.Path }, "/bin/syft"},
+		{"GITINTEL_TOOLS__SYFT__VERSION", "v1.57.2", func(c Config) any { return c.Tools.Syft.Version }, "v1.57.2"},
 	}
 
 	for _, tc := range cases {
@@ -651,11 +655,16 @@ func TestValidate(t *testing.T) {
 		{"version with leading space", func(c *Config) { c.Tools.SCC.Version = " v1.2.3" }, "tools.scc.version"},
 		{"version with trailing newline", func(c *Config) { c.Tools.SCC.Version = "v1.2.3\n" }, "tools.scc.version"},
 		{"version zero", func(c *Config) { c.Tools.SCC.Version = "v0.0.0" }, ""},
+		{"trivy version without v", func(c *Config) { c.Tools.Trivy.Version = "0.76.2" }, "tools.trivy.version"},
+		{"syft version without v", func(c *Config) { c.Tools.Syft.Version = "1.57.2" }, "tools.syft.version"},
+		{"syft version latest", func(c *Config) { c.Tools.Syft.Version = "latest" }, "tools.syft.version"},
 		{"valid pinned versions", func(c *Config) {
 			c.Tools.SCC.Version = "v4.1.0"
 			c.Tools.Gitleaks.Version = "v8.30.1"
 			c.Tools.GitSizer.Version = "v1.5.0"
 			c.Tools.OSVScanner.Version = "v2.7.1"
+			c.Tools.Trivy.Version = "v0.76.2"
+			c.Tools.Syft.Version = "v1.57.2"
 		}, ""},
 
 		{"runs enabled without dir", func(c *Config) { c.Runs.Dir = "" }, "runs.dir"},
@@ -814,6 +823,8 @@ func TestDefaultValuesArePinned(t *testing.T) {
 		"gitleaks":    {d.Tools.Gitleaks.Path, d.Tools.Gitleaks.Version},
 		"git_sizer":   {d.Tools.GitSizer.Path, d.Tools.GitSizer.Version},
 		"osv_scanner": {d.Tools.OSVScanner.Path, d.Tools.OSVScanner.Version},
+		"trivy":       {d.Tools.Trivy.Path, d.Tools.Trivy.Version},
+		"syft":        {d.Tools.Syft.Path, d.Tools.Syft.Version},
 	} {
 		if tool != [2]string{"", ""} {
 			t.Errorf("tools.%s should default to auto-detect and the latest version, got %v", name, tool)
@@ -855,5 +866,39 @@ func TestTrivyVersionFromEnvironment(t *testing.T) {
 	}
 	if cfg.Tools.Trivy.Version != "v0.76.2" {
 		t.Fatalf("version = %q", cfg.Tools.Trivy.Version)
+	}
+}
+
+func TestSyftConfig(t *testing.T) {
+	if got := Defaults().Tools.Syft; got != (SyftConfig{}) {
+		t.Fatalf("defaults = %+v", got)
+	}
+
+	for version, valid := range map[string]bool{
+		"": true, "v1.57.2": true, "1.57.2": false, "latest": false,
+	} {
+		cfg := Defaults()
+		cfg.Tools.Syft.Version = version
+
+		err := cfg.Validate()
+		if valid && err != nil {
+			t.Errorf("%q: unexpected error: %v", version, err)
+		}
+		if !valid && (err == nil || !strings.Contains(err.Error(), "tools.syft.version")) {
+			t.Errorf("%q: got %v, want a tools.syft.version error", version, err)
+		}
+	}
+}
+
+func TestSyftVersionFromEnvironment(t *testing.T) {
+	isolate(t)
+	t.Setenv("GITINTEL_TOOLS__SYFT__VERSION", "v1.57.2")
+
+	cfg, err := Load("", nil)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Tools.Syft.Version != "v1.57.2" {
+		t.Fatalf("version = %q", cfg.Tools.Syft.Version)
 	}
 }

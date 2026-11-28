@@ -45,7 +45,7 @@ tools:
     path: ""
     version: ""
 
-  gitsizer:
+  git_sizer:
     ## Leave empty to let app auto-detect.
     #  Otherwise, set to the path of a git-sizer bin on your machine.
     path: ""
@@ -58,6 +58,14 @@ tools:
     #  Otherwise, set to the path of an osv-scanner bin on your machine.
     path: ""
     ## https://github.com/google/osv-scanner/releases
+    #  Leave empty to download the latest automatically
+    version: ""
+
+  syft:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of a syft bin on your machine.
+    path: ""
+    ## https://github.com/anchore/syft/releases
     #  Leave empty to download the latest automatically
     version: ""
 

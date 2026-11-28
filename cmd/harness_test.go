@@ -120,6 +120,7 @@ var toolPathEnv = map[string]string{
 	"gitleaks":    "GITINTEL_TOOLS__GITLEAKS__PATH",
 	"git-sizer":   "GITINTEL_TOOLS__GIT_SIZER__PATH",
 	"osv-scanner": "GITINTEL_TOOLS__OSV_SCANNER__PATH",
+	"syft":        "GITINTEL_TOOLS__SYFT__PATH",
 	"trivy":       "GITINTEL_TOOLS__TRIVY__PATH",
 }
 

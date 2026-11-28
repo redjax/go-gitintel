@@ -11,6 +11,7 @@ var registry = map[string]func(version string) Spec{
 	"git-sizer":   GitSizer,
 	"osv-scanner": OSVScanner,
 	"trivy":       Trivy,
+	"syft":        Syft,
 }
 
 // Names returns the known tool names in alphabetical order.
