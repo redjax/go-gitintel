@@ -53,6 +53,7 @@ type ToolsConfig struct {
 	Gitleaks    GitleaksConfig   `koanf:"gitleaks" json:"gitleaks"`
 	GitSizer    GitSizerConfig   `koanf:"git_sizer" json:"git_sizer"`
 	OSVScanner  OSVScannerConfig `koanf:"osv_scanner" json:"osv_scanner"`
+	Trivy       TrivyConfig      `koanf:"trivy" json:"trivy"`
 }
 
 // SCC config
@@ -75,6 +76,12 @@ type GitSizerConfig struct {
 
 // osv-scanner config
 type OSVScannerConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+}
+
+// Trivy config
+type TrivyConfig struct {
 	Path    string `koanf:"path" json:"path"`
 	Version string `koanf:"version" json:"version"`
 }
@@ -129,6 +136,10 @@ func Defaults() Config {
 				Version: "",
 			},
 			OSVScanner: OSVScannerConfig{
+				Path:    "",
+				Version: "",
+			},
+			Trivy: TrivyConfig{
 				Path:    "",
 				Version: "",
 			},
@@ -236,6 +247,7 @@ func (c Config) Validate() error {
 		"gitleaks":    c.Tools.Gitleaks.Version,
 		"git_sizer":   c.Tools.GitSizer.Version,
 		"osv_scanner": c.Tools.OSVScanner.Version,
+		"trivy":       c.Tools.Trivy.Version,
 	} {
 		if version != "" && !versionPattern.MatchString(version) {
 			return fmt.Errorf("tools.%s.version must be empty or look like v1.2.3", name)

@@ -468,11 +468,211 @@ func TestOSVScannerCommand(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
+// trivy
+// ---------------------------------------------------------------------------
+
+func TestTrivyCommand(t *testing.T) {
+	// By default the repository's own trivy.yaml, .trivyignore, and
+	// trivy-secret.yaml are switched off.
+	isolated := []string{"--config=", "--ignorefile=", "--secret-config="}
+
+	scan := func(config []string, format, scanners string, extra ...string) []string {
+		out := append([]string{"fs", "--no-progress"}, config...)
+		out = append(out, "--format", format, "--scanners", scanners)
+		out = append(out, extra...)
+		return append(out, "--exit-code", "10", ".")
+	}
+
+	t.Run("scans the checkout and prints the output", func(t *testing.T) {
+		h := newHarness(t)
+		log := h.useTool(faketool.Tool{Name: "trivy", Stdout: "NO FINDINGS\n"})
+
+		stdout, stderr, err := h.run("trivy", h.url())
+		if err != nil || stdout != "NO FINDINGS\n" {
+			t.Fatalf("stdout=%q err=%v", stdout, err)
+		}
+		if !strings.Contains(stderr, "running trivy") {
+			t.Errorf("stderr = %q", stderr)
+		}
+		if got := args(t, log); !slices.Equal(got, scan(isolated, "table", "vuln,secret,misconfig")) {
+			t.Errorf("args = %v", got)
+		}
+	})
+
+	t.Run("format, scanners, and severity are passed through", func(t *testing.T) {
+		h := newHarness(t)
+		log := h.useTool(faketool.Tool{Name: "trivy", Stdout: "{}"})
+
+		_, _, err := h.run(
+			"trivy", h.url(),
+			"--format", "json", "--scanners", "vuln", "--severity", "high,critical",
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := scan(isolated, "json", "vuln", "--severity", "HIGH,CRITICAL")
+		if got := args(t, log); !slices.Equal(got, want) {
+			t.Errorf("args = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("--use-repo-config lets trivy read the repository's files", func(t *testing.T) {
+		h := newHarness(t)
+		log := h.useTool(faketool.Tool{Name: "trivy"})
+
+		if _, _, err := h.run("trivy", h.url(), "--use-repo-config"); err != nil {
+			t.Fatal(err)
+		}
+		if got := args(t, log); !slices.Equal(got, scan(nil, "table", "vuln,secret,misconfig")) {
+			t.Errorf("args = %v", got)
+		}
+	})
+
+	t.Run("--trivy-config passes the caller's file as an absolute path", func(t *testing.T) {
+		h := newHarness(t)
+		log := h.useTool(faketool.Tool{Name: "trivy"})
+
+		cfg := filepath.Join(h.work, "team-trivy.yaml")
+		if err := os.WriteFile(cfg, []byte("severity:\n  - HIGH\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, _, err := h.run("trivy", h.url(), "--trivy-config", "team-trivy.yaml"); err != nil {
+			t.Fatal(err)
+		}
+
+		want := scan(
+			[]string{"--config", cfg, "--ignorefile=", "--secret-config="},
+			"table", "vuln,secret,misconfig",
+		)
+		if got := args(t, log); !slices.Equal(got, want) {
+			t.Errorf("args = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("--trivy-ignorefile and --trivy-secret-config are passed as absolute paths", func(t *testing.T) {
+		h := newHarness(t)
+		log := h.useTool(faketool.Tool{Name: "trivy"})
+
+		ignore := filepath.Join(h.work, "team.trivyignore")
+		secret := filepath.Join(h.work, "team-secret.yaml")
+		for _, file := range []string{ignore, secret} {
+			if err := os.WriteFile(file, []byte("# test\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		_, _, err := h.run(
+			"trivy", h.url(),
+			"--trivy-ignorefile", "team.trivyignore",
+			"--trivy-secret-config", "team-secret.yaml",
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := scan(
+			[]string{"--config=", "--ignorefile", ignore, "--secret-config", secret},
+			"table", "vuln,secret,misconfig",
+		)
+		if got := args(t, log); !slices.Equal(got, want) {
+			t.Errorf("args = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("an explicit ignore file wins when repo config is allowed", func(t *testing.T) {
+		h := newHarness(t)
+		log := h.useTool(faketool.Tool{Name: "trivy"})
+
+		ignore := filepath.Join(h.work, "team.trivyignore")
+		if err := os.WriteFile(ignore, []byte("# test\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, _, err := h.run(
+			"trivy", h.url(), "--use-repo-config", "--trivy-ignorefile", "team.trivyignore",
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := scan([]string{"--ignorefile", ignore}, "table", "vuln,secret,misconfig")
+		if got := args(t, log); !slices.Equal(got, want) {
+			t.Errorf("args = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("the ref flag selects the commit that is scanned", func(t *testing.T) {
+		h := newHarness(t)
+		h.repo.Git("checkout", "-q", "-b", "dev")
+		devTip := h.repo.Commit("dev", map[string]string{"dev.txt": "d"})
+		h.repo.Git("checkout", "-q", "main")
+		h.repo.Sync()
+
+		log := h.useTool(faketool.Tool{Name: "trivy", Probe: `git rev-parse HEAD >> "$LOG"`})
+
+		if _, _, err := h.run("trivy", h.url(), "--ref", "refs/heads/dev"); err != nil {
+			t.Fatal(err)
+		}
+		if got := faketool.ReadInvocation(t, log).Extra; !slices.Equal(got, []string{devTip}) {
+			t.Errorf("scanned commit = %v, want %s", got, devTip)
+		}
+	})
+
+	t.Run("invalid options are rejected before anything runs", func(t *testing.T) {
+		for _, tc := range []struct {
+			args    []string
+			wantErr string
+		}{
+			{[]string{"--format", "xml"}, "trivy format must be"},
+			{[]string{"--scanners", "nope"}, "unknown trivy scanner"},
+			{[]string{"--severity", "severe"}, "unknown trivy severity"},
+			{[]string{"--trivy-config", "no-such.yaml"}, "trivy config file"},
+			{[]string{"--trivy-ignorefile", "no-such"}, "trivy ignore file"},
+			{[]string{"--trivy-secret-config", "no-such"}, "trivy secret config"},
+			{[]string{"--trivy-config", "x.yaml", "--use-repo-config"}, "cannot be used together"},
+		} {
+			h := newHarness(t)
+			log := h.useTool(faketool.Tool{Name: "trivy"})
+
+			_, _, err := h.run(append([]string{"trivy", h.url()}, tc.args...)...)
+			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Errorf("%v: err = %v, want %q", tc.args, err, tc.wantErr)
+			}
+			if _, statErr := os.Stat(log); statErr == nil {
+				t.Errorf("%v: the tool ran despite invalid options", tc.args)
+			}
+		}
+	})
+
+	t.Run("a failing tool is an error", func(t *testing.T) {
+		h := newHarness(t)
+		h.useTool(faketool.Tool{Name: "trivy", ExitCode: 3})
+
+		_, _, err := h.run("trivy", h.url())
+		if err == nil || !strings.Contains(err.Error(), "trivy exited with status 3") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("a missing configured tool is reported", func(t *testing.T) {
+		h := newHarness(t)
+		t.Setenv("GITINTEL_TOOLS__TRIVY__PATH", filepath.Join(h.work, "no-such-trivy"))
+
+		_, _, err := h.run("trivy", h.url())
+		if err == nil || !strings.Contains(err.Error(), "locate configured trivy") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+// ---------------------------------------------------------------------------
 // Run recording
 // ---------------------------------------------------------------------------
 
 func TestEveryScannerCommandRecordsARun(t *testing.T) {
-	for _, name := range []string{"scc", "gitleaks", "git-sizer", "osv-scanner"} {
+	for _, name := range []string{"scc", "gitleaks", "git-sizer", "osv-scanner", "trivy"} {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t)
 			h.useTool(faketool.Tool{Name: name})

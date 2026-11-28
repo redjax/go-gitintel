@@ -823,3 +823,37 @@ func TestDefaultValuesArePinned(t *testing.T) {
 		t.Errorf("runs = %+v", d.Runs)
 	}
 }
+
+func TestTrivyConfig(t *testing.T) {
+	if got := Defaults().Tools.Trivy; got != (TrivyConfig{}) {
+		t.Fatalf("defaults = %+v", got)
+	}
+
+	for version, valid := range map[string]bool{
+		"": true, "v0.76.2": true, "0.76.2": false, "latest": false,
+	} {
+		cfg := Defaults()
+		cfg.Tools.Trivy.Version = version
+
+		err := cfg.Validate()
+		if valid && err != nil {
+			t.Errorf("%q: unexpected error: %v", version, err)
+		}
+		if !valid && (err == nil || !strings.Contains(err.Error(), "tools.trivy.version")) {
+			t.Errorf("%q: got %v, want a tools.trivy.version error", version, err)
+		}
+	}
+}
+
+func TestTrivyVersionFromEnvironment(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GITINTEL_TOOLS__TRIVY__VERSION", "v0.76.2")
+
+	cfg, err := Load("", nil)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Tools.Trivy.Version != "v0.76.2" {
+		t.Fatalf("version = %q", cfg.Tools.Trivy.Version)
+	}
+}

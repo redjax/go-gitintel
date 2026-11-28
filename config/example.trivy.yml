@@ -1,0 +1,10 @@
+---
+## Only report the serious findings (same as --severity HIGH,CRITICAL)
+severity:
+  - HIGH
+  - CRITICAL
+
+scan:
+  ## Don't scan a prod Dockerfile at all
+  skip-dirs:
+    - .containers/prod

@@ -27,6 +27,12 @@ func TestAssetNames(t *testing.T) {
 		{"scc", "v3.5.0", "linux", "amd64", "scc_Linux_x86_64.tar.gz"},
 		{"scc", "v3.5.0", "darwin", "arm64", "scc_Darwin_arm64.tar.gz"},
 		{"scc", "v3.5.0", "windows", "386", "scc_Windows_i386.zip"},
+
+		{"trivy", "v0.76.2", "linux", "amd64", "trivy_0.76.2_Linux-64bit.tar.gz"},
+		{"trivy", "v0.76.2", "linux", "arm64", "trivy_0.76.2_Linux-ARM64.tar.gz"},
+		{"trivy", "v0.76.2", "darwin", "arm64", "trivy_0.76.2_macOS-ARM64.tar.gz"},
+		{"trivy", "v0.76.2", "windows", "amd64", "trivy_0.76.2_windows-64bit.zip"},
+		{"trivy", "0.76.2", "linux", "amd64", "trivy_0.76.2_Linux-64bit.tar.gz"},
 	}
 
 	for _, tc := range cases {
@@ -72,7 +78,7 @@ func TestAssetNamesRejectUnsupportedPlatforms(t *testing.T) {
 }
 
 func TestRegistry(t *testing.T) {
-	if got, want := Names(), []string{"git-sizer", "gitleaks", "osv-scanner", "scc"}; !slices.Equal(got, want) {
+	if got, want := Names(), []string{"git-sizer", "gitleaks", "osv-scanner", "scc", "trivy"}; !slices.Equal(got, want) {
 		t.Fatalf("Names() = %v, want %v", got, want)
 	}
 
@@ -81,6 +87,7 @@ func TestRegistry(t *testing.T) {
 		"gitleaks":    {"gitleaks", "gitleaks"},
 		"git-sizer":   {"github", "git-sizer"},
 		"osv-scanner": {"google", "osv-scanner"},
+		"trivy":       {"aquasecurity", "trivy"},
 	}
 
 	for name, build := range registry {

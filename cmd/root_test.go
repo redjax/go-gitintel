@@ -31,7 +31,7 @@ func TestRootPrintsHelpWithoutASubcommand(t *testing.T) {
 
 	for _, want := range []string{
 		"Run tools against Git repositories",
-		"clone", "config", "git-sizer", "gitleaks", "osv-scanner", "runs", "scc", "tools", "workspace",
+		"clone", "config", "git-sizer", "gitleaks", "osv-scanner", "runs", "scc", "tools", "trivy", "workspace",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help is missing %q:\n%s", want, stdout)
@@ -59,6 +59,7 @@ func TestSubcommandNamesAndAliases(t *testing.T) {
 		{[]string{"osv-scanner"}, "osv-scanner"},
 		{[]string{"osvscanner"}, "osv-scanner"},
 		{[]string{"osv"}, "osv-scanner"},
+		{[]string{"trivy"}, "trivy"},
 		{[]string{"vulns"}, "osv-scanner"},
 		{[]string{"workspace"}, "workspace"},
 		{[]string{"ws"}, "workspace"},
@@ -271,6 +272,7 @@ func TestUnknownCommandsAndFlagsFailQuietly(t *testing.T) {
 		{[]string{"scc"}, "accepts 1 arg(s), received 0"},
 		{[]string{"gitleaks"}, "accepts 1 arg(s), received 0"},
 		{[]string{"clone", "a", "b"}, "accepts 1 arg(s), received 2"},
+		{[]string{"trivy"}, "accepts 1 arg(s), received 0"},
 	}
 
 	for _, tc := range cases {

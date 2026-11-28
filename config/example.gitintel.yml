@@ -60,3 +60,11 @@ tools:
     ## https://github.com/google/osv-scanner/releases
     #  Leave empty to download the latest automatically
     version: ""
+
+  trivy:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of a trivy bin on your machine.
+    path: ""
+    ## https://github.com/aquasecurity/trivy/releases
+    #  Leave empty to download the latest automatically
+    version: ""

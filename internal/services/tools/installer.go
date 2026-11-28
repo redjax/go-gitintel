@@ -50,6 +50,10 @@ type Spec struct {
 	// RawBinary is true when the release asset is the executable itself
 	// rather than an archive containing it.
 	RawBinary bool
+
+	// BlockedVersions maps release tags that must never be installed or run
+	// to the reason, such as a compromised release.
+	BlockedVersions map[string]string
 }
 
 type Installer struct {
@@ -107,7 +111,15 @@ func validateSpec(spec Spec) error {
 		return errors.New("invalid tool specification")
 	}
 
-	return ValidateVersion(spec.Version)
+	if err := ValidateVersion(spec.Version); err != nil {
+		return err
+	}
+
+	if reason, blocked := spec.BlockedVersions[spec.Version]; blocked {
+		return fmt.Errorf("%s %s is blocked: %s", spec.Name, spec.Version, reason)
+	}
+
+	return nil
 }
 
 // ValidateVersion reports whether version is a release tag the tool manager

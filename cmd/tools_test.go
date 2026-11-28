@@ -12,7 +12,7 @@ import (
 	"ingit.dev/redjax/go-gitintel/internal/testutil/faketool"
 )
 
-var toolNames = []string{"git-sizer", "gitleaks", "osv-scanner", "scc"}
+var toolNames = []string{"git-sizer", "gitleaks", "osv-scanner", "scc", "trivy"}
 
 // installManaged places a runnable fake where the tool manager keeps managed copies.
 func (h *harness) installManaged(name, version string) string {
@@ -77,7 +77,7 @@ func TestToolsListCommand(t *testing.T) {
 		}
 
 		rows := tableRows(t, stdout)
-		if len(rows) != 5 || !slices.Equal(rows[0], []string{"TOOL", "ACTIVE", "VERSION", "MANAGED", "VERSIONS", "PATH"}) {
+		if len(rows) != 6 || !slices.Equal(rows[0], []string{"TOOL", "ACTIVE", "VERSION", "MANAGED", "VERSIONS", "PATH"}) {
 			t.Fatalf("rows = %v", rows)
 		}
 		for n, name := range toolNames {
@@ -95,7 +95,7 @@ func TestToolsListCommand(t *testing.T) {
 		}
 
 		statuses := listJSON(t, h)
-		if len(statuses) != 4 {
+		if len(statuses) != 5 {
 			t.Fatalf("statuses = %v", statuses)
 		}
 
@@ -260,6 +260,7 @@ func TestToolsInstallCommandWithoutTheNetwork(t *testing.T) {
 			{[]string{"tools", "install", "nope"}, `unknown tool "nope"`},
 			{[]string{"tools", "install", "scc", "--version", "1.2.3"}, "version must look like v1.2.3"},
 			{[]string{"tools", "install"}, "accepts 1 arg(s), received 0"},
+			{[]string{"tools", "install", "trivy", "--version", "v0.69.4"}, "trivy v0.69.4 is blocked"},
 		} {
 			stdout, _, err := h.run(tc.args...)
 			if err == nil || !strings.Contains(err.Error(), tc.wantErr) || stdout != "" {
