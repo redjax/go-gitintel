@@ -17,12 +17,41 @@ type checkoutRequest struct {
 	Ref           string
 }
 
+type sharedCheckoutKey struct{}
+
+type sharedCheckout struct {
+	request  checkoutRequest
+	checkout *workspace.Checkout
+}
+
+// withSharedCheckout returns a context in which withCheckout reuses an
+// already prepared checkout for the same request instead of preparing, and
+// locking, another one. RunRecon uses it so every tool sees the same commit.
+// The owner of the checkout is still responsible for closing it.
+func withSharedCheckout(
+	ctx context.Context,
+	request checkoutRequest,
+	checkout *workspace.Checkout,
+) context.Context {
+	return context.WithValue(ctx, sharedCheckoutKey{}, sharedCheckout{
+		request:  request,
+		checkout: checkout,
+	})
+}
+
 // withCheckout prepares a workspace and holds its lock until fn returns.
+// When the context carries a shared checkout for the same request, that
+// checkout is used instead and its lock is left to its owner.
 func withCheckout(
 	ctx context.Context,
 	req checkoutRequest,
 	fn func(*workspace.Checkout) error,
 ) (err error) {
+	if shared, ok := ctx.Value(sharedCheckoutKey{}).(sharedCheckout); ok &&
+		shared.request == req {
+		return fn(shared.checkout)
+	}
+
 	workspaces, err := workspace.New(req.WorkspaceRoot)
 	if err != nil {
 		return err

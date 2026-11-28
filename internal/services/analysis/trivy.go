@@ -138,6 +138,7 @@ type TrivyOptions struct {
 type TrivyResult struct {
 	WorkspacePath string
 	Commit        string
+	Findings      bool
 	Duration      time.Duration
 
 	ToolPath    string
@@ -154,6 +155,13 @@ func RunTrivy(ctx context.Context, options TrivyOptions) (TrivyResult, error) {
 	started := time.Now()
 	result, err := runTrivy(ctx, options)
 
+	// Findings are an outcome of the run, not a failure.
+	findings := errors.Is(err, errTrivyFindings)
+	runErr := err
+	if findings {
+		runErr = nil
+	}
+
 	recordRun(options.RunsDir, started, runs.Manifest{
 		Tool:        "trivy",
 		ToolVersion: result.ToolVersion,
@@ -164,7 +172,7 @@ func RunTrivy(ctx context.Context, options TrivyOptions) (TrivyResult, error) {
 		Ref:         options.Ref,
 		Commit:      result.Commit,
 		Workspace:   result.WorkspacePath,
-	}, false, err)
+	}, findings, runErr)
 
 	return result, err
 }
@@ -294,6 +302,7 @@ func runTrivy(ctx context.Context, options TrivyOptions) (TrivyResult, error) {
 		result = TrivyResult{
 			WorkspacePath: checkout.Path,
 			Commit:        checkout.Commit,
+			Findings:      findings,
 			Duration:      time.Since(started),
 			ToolPath:      executable,
 			ToolVersion:   toolVersion,
