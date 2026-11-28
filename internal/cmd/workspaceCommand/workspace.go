@@ -24,6 +24,7 @@ func NewCommand() *cobra.Command {
 		newShowCommand(),
 		newRefreshCommand(),
 		newRemoveCommand(),
+		newPruneCommand(),
 	)
 
 	return command

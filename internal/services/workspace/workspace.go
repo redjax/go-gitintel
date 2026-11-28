@@ -113,7 +113,7 @@ func (s *Service) Prepare(
 		return nil, fmt.Errorf("lock workspace: %w", err)
 	}
 	if !locked {
-		return nil, errors.New("workspace is already in use by another process")
+		return nil, ErrInUse
 	}
 
 	// Transfer ownership of the lock to Checkout only on success.

@@ -108,31 +108,37 @@ func (s *Service) Refresh(
 
 func (s *Service) Remove(ctx context.Context, prefix string) error {
 	return s.withEntry(ctx, prefix, func(entry Entry) error {
-		path := filepath.Join(s.root, entry.ID)
-
-		info, err := os.Lstat(path)
-		switch {
-		case errors.Is(err, os.ErrNotExist):
-			// Allow removal of metadata for an already missing checkout.
-		case err != nil:
-			return fmt.Errorf("inspect workspace before removal: %w", err)
-		case !info.IsDir():
-			return errors.New("workspace path is not a directory")
-		default:
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if err := os.RemoveAll(path); err != nil {
-				return fmt.Errorf("remove checkout: %w", err)
-			}
-		}
-
-		if err := os.Remove(s.metadataPath(entry.ID)); err != nil {
-			return fmt.Errorf("remove workspace metadata: %w", err)
-		}
-
-		return nil
+		return s.removeEntry(ctx, entry)
 	})
+}
+
+// removeEntry deletes the checkout and its metadata.
+// The caller must hold the workspace lock.
+func (s *Service) removeEntry(ctx context.Context, entry Entry) error {
+	path := filepath.Join(s.root, entry.ID)
+
+	info, err := os.Lstat(path)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		// Allow removal of metadata for an already missing checkout.
+	case err != nil:
+		return fmt.Errorf("inspect workspace before removal: %w", err)
+	case !info.IsDir():
+		return errors.New("workspace path is not a directory")
+	default:
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := os.RemoveAll(path); err != nil {
+			return fmt.Errorf("remove checkout: %w", err)
+		}
+	}
+
+	if err := os.Remove(s.metadataPath(entry.ID)); err != nil {
+		return fmt.Errorf("remove workspace metadata: %w", err)
+	}
+
+	return nil
 }
 
 func (s *Service) details(entry Entry) Details {
@@ -213,7 +219,7 @@ func (s *Service) withEntry(
 		return fmt.Errorf("lock workspace: %w", err)
 	}
 	if !locked {
-		return errors.New("workspace is already in use by another process")
+		return ErrInUse
 	}
 
 	defer func() {
