@@ -23,6 +23,23 @@ GitIntel runs security and code-analysis tools against a Git repository with one
 
 ## Installation
 
+> [!NOTE]
+> You can use the [`install-gitintel.sh` script](./scripts/install/install-gitintel.sh) to download and install the latest release.
+>
+> ```shell
+> ## Download and install to ~/.local/bin/gitintel
+> curl -fsSL https://ingit.dev/redjax/go-gitintel/raw/branch/main/scripts/install/install-gitintel.sh | bash
+>
+> ## Download latest even if GitIntel is installed with --force
+> curl -fsSL https://ingit.dev/redjax/go-gitintel/raw/branch/main/scripts/install/install-gitintel.sh | bash -s -- --force
+>
+> ## Download and install to a custom directory, i.e. /usr/local/bin
+> curl -fsSL https://ingit.dev/redjax/go-gitintel/raw/branch/main/scripts/install/install-gitintel.sh | sudo bash -s -- --dir /usr/local/bin
+>
+> ## Download a specific version of GitIntel, i.e. v0.1.2
+> curl -fsSL https://ingit.dev/redjax/go-gitintel/raw/branch/main/scripts/install/install-gitintel.sh | bash -s -- --version v0.1.2
+> ```
+
 Download the archive for your platform from the [releases page](https://ingit.dev/redjax/go-gitintel/releases) (`.tar.gz` for Linux and macOS, `.zip` for Windows), verify it against the checksums file, and put the `gitintel` binary on your `PATH`.
 
 ```shell
