@@ -1,0 +1,90 @@
+---
+version: "3"
+
+vars:
+  BINARY: gitintel
+  MAIN: ./cmd/gitintel
+  DIST: dist
+  LDFLAGS: -s -w
+
+tasks:
+  default:
+    desc: List the available tasks
+    silent: true
+    cmds:
+      - task --list
+
+  ##
+  # Build
+  ##
+
+  build:
+    desc: Build gitintel into dist/ with go build
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - rm -rf {{.DIST}}
+      - go build -trimpath -ldflags "{{.LDFLAGS}}" -o {{.DIST}}/{{.BINARY}}{{exeExt}} {{.MAIN}}
+
+  build:goreleaser:
+    desc: Build a binary for this platform into dist/ with GoReleaser
+    preconditions:
+      - sh: command -v goreleaser
+        msg: "goreleaser is not installed: https://goreleaser.com/install/"
+    cmds:
+      - goreleaser build --single-target --snapshot --clean
+
+  release:snapshot:
+    desc: Build every platform and package into dist/ with GoReleaser, without publishing
+    preconditions:
+      - sh: command -v goreleaser
+        msg: "goreleaser is not installed: https://goreleaser.com/install/"
+    cmds:
+      - goreleaser release --snapshot --clean
+
+  release:check:
+    desc: Validate the GoReleaser configuration
+    preconditions:
+      - sh: command -v goreleaser
+        msg: "goreleaser is not installed: https://goreleaser.com/install/"
+    cmds:
+      - goreleaser check
+
+  clean:
+    desc: Remove build output
+    cmds:
+      - rm -rf {{.DIST}} coverage.out
+
+  ##
+  # Test
+  ##
+
+  ## Extra arguments go after "--", for example: task test -- -run TestFoo -count=1
+  test:
+    desc: Run the tests
+    cmds:
+      - go test ./... {{.CLI_ARGS}}
+
+  test:race:
+    desc: Run the tests with the race detector (needs a C compiler)
+    env:
+      CGO_ENABLED: "1"
+    cmds:
+      - go test -race ./... {{.CLI_ARGS}}
+
+  test:cover:
+    desc: Run the tests and print coverage per function
+    cmds:
+      - go test -coverprofile=coverage.out ./...
+      - go tool cover -func=coverage.out
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  check:
+    desc: Run vet and the tests
+    cmds:
+      - task: vet
+      - task: test
