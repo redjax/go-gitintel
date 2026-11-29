@@ -1,7 +1,16 @@
 ---
-workspace:
-  ## Where repository clones are cached
-  root: .gitintel/workspaces
+## Paths that are not set here default to a per-user data directory:
+#    Linux:   ~/.local/share/gitintel         ($XDG_DATA_HOME/gitintel if set)
+#    macOS:   ~/Library/Application Support/gitintel
+#    Windows: %LocalAppData%\gitintel
+#
+#  Relative paths are resolved against the current directory.
+
+## Leave this whole section commented out to use the default
+#  (<data dir>/workspaces)
+# workspace:
+#   ## Where repository clones are cached
+#   root: /path/to/workspaces
 
 log:
   ## stdout log level
@@ -24,12 +33,14 @@ runs:
   #  (tool, version, repository, commit, status, duration, report path).
   #  View them with `gitintel runs list` and `gitintel runs show <id>`.
   enabled: true
-  ## Path will be created if it doesn't exist
-  dir: ".gitintel/runs"
+  ## Path will be created if it doesn't exist. Changing this overrides the default
+  #  ~/.local/share/gitintel/runs path
+  # dir: ".gitintel/runs"
 
 tools:
-  ## Where managed tools are downloaded
-  dir: ".gitintel/tools"
+  ## Where managed tools are downloaded. Changing this overrides the default
+  #  ~/.local/share/gitintel/tools path
+  # dir: ".gitintel/tools"
   ## Automatically download tools that aren't available when true
   auto_install: false
 

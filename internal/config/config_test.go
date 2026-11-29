@@ -818,6 +818,7 @@ func TestSingleUnderscoreEnvironmentTyposAreIgnored(t *testing.T) {
 // The default locations are part of the CLI's behavior; change them on purpose.
 func TestDefaultValuesArePinned(t *testing.T) {
 	d := Defaults()
+	base := DataDir()
 
 	if d.Log.Level != "info" || d.Log.File != "" {
 		t.Errorf("log = %+v", d.Log)
@@ -825,10 +826,10 @@ func TestDefaultValuesArePinned(t *testing.T) {
 	if want := (RotationConfig{MaxSizeMB: 10, MaxBackups: 5, MaxAgeDays: 30, Compress: true}); d.Log.Rotation != want {
 		t.Errorf("rotation = %+v, want %+v", d.Log.Rotation, want)
 	}
-	if d.Workspace.Root != ".gitintel/workspaces" {
-		t.Errorf("workspace.root = %q", d.Workspace.Root)
+	if d.Workspace.Root != filepath.Join(base, "workspaces") {
+		t.Errorf("workspace.root = %q, want it under %q", d.Workspace.Root, base)
 	}
-	if d.Tools.Dir != ".gitintel/tools" || d.Tools.AutoInstall {
+	if d.Tools.Dir != filepath.Join(base, "tools") || d.Tools.AutoInstall {
 		t.Errorf("tools = %+v", d.Tools)
 	}
 	for name, tool := range map[string][2]string{
@@ -847,7 +848,7 @@ func TestDefaultValuesArePinned(t *testing.T) {
 	if d.Tools.Opengrep != (OpengrepConfig{}) {
 		t.Errorf("opengrep must not default to any rule source, got %+v", d.Tools.Opengrep)
 	}
-	if !d.Runs.Enabled || d.Runs.Dir != ".gitintel/runs" {
+	if !d.Runs.Enabled || d.Runs.Dir != filepath.Join(base, "runs") {
 		t.Errorf("runs = %+v", d.Runs)
 	}
 }

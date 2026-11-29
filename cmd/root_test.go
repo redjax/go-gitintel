@@ -310,3 +310,30 @@ func TestLoggingIsRestoredAfterEachCommand(t *testing.T) {
 		t.Errorf("calling cleanup twice: %v", err)
 	}
 }
+
+func TestDefaultDataDirectoryIsPlatformSpecific(t *testing.T) {
+	dir := isolateCLI(t)
+
+	// XDG_DATA_HOME covers Linux and macOS, LocalAppData covers Windows.
+	data := filepath.Join(dir, "data")
+	t.Setenv("XDG_DATA_HOME", data)
+	t.Setenv("LocalAppData", data)
+
+	stdout, _, err := runCLI(t, "config")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := decodeConfig(t, stdout)
+	want := filepath.Join(data, "gitintel")
+
+	for name, path := range map[string]string{
+		"workspace.root": got.Workspace.Root,
+		"tools.dir":      got.Tools.Dir,
+		"runs.dir":       got.Runs.Dir,
+	} {
+		if filepath.Dir(path) != want {
+			t.Errorf("%s = %q, want a directory directly under %q", name, path, want)
+		}
+	}
+}

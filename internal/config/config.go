@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -127,6 +128,8 @@ func RunsDir() string {
 // Set config defaults for when no option is provided.
 // This is used by the `Load` function to populate the global config.
 func Defaults() Config {
+	base := DataDir()
+
 	return Config{
 		Log: LogConfig{
 			Level: "info",
@@ -139,10 +142,10 @@ func Defaults() Config {
 			},
 		},
 		Workspace: WorkspaceConfig{
-			Root: ".gitintel/workspaces",
+			Root: filepath.Join(base, "workspaces"),
 		},
 		Tools: ToolsConfig{
-			Dir:         ".gitintel/tools",
+			Dir:         filepath.Join(base, "tools"),
 			AutoInstall: false,
 			SCC: SCCConfig{
 				Path:    "", // Set to empty for auto-detect
@@ -179,7 +182,7 @@ func Defaults() Config {
 		},
 		Runs: RunsConfig{
 			Enabled: true,
-			Dir:     ".gitintel/runs",
+			Dir:     filepath.Join(base, "runs"),
 		},
 	}
 }

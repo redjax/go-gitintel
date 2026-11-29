@@ -29,6 +29,11 @@ func isolateCLI(t *testing.T) string {
 
 	dir := t.TempDir()
 	t.Chdir(dir)
+
+	// The default data directory must never point at the real home.
+	t.Setenv("XDG_DATA_HOME", dir)
+	t.Setenv("LocalAppData", dir)
+
 	return dir
 }
 
