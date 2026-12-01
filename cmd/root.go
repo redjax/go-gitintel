@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"log/slog"
+	"strings"
 
 	clonecmd "ingit.dev/redjax/go-gitintel/internal/cmd/cloneCommand"
 	gitleakscmd "ingit.dev/redjax/go-gitintel/internal/cmd/gitleaksCommand"
@@ -23,6 +24,25 @@ import (
 	"github.com/spf13/pflag"
 )
 
+// configFlags separates config arguments from subcommand options.
+//
+// For example, the `gitintel tools` command conflicts with the `tools`
+// config option. This command differentiates dotted config options like
+// `--tools.scc.version“ from subcommand options like `gitintel recon <repo> --tools`.
+func configFlags(cmd *cobra.Command) *pflag.FlagSet {
+	flags := pflag.NewFlagSet("config", pflag.ContinueOnError)
+
+	add := func(f *pflag.Flag) {
+		if strings.Contains(f.Name, ".") && flags.Lookup(f.Name) == nil {
+			flags.AddFlag(f)
+		}
+	}
+	cmd.InheritedFlags().VisitAll(add)
+	cmd.Flags().VisitAll(add)
+
+	return flags
+}
+
 // Initialize Cobra root command
 func NewRootCommand() (*cobra.Command, func() error) {
 	defaults := config.Defaults()
@@ -37,13 +57,8 @@ func NewRootCommand() (*cobra.Command, func() error) {
 		SilenceUsage:  true,
 
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
-			// Include inherited flags and command-local flags.
-			flags := pflag.NewFlagSet("config", pflag.ContinueOnError)
-			flags.AddFlagSet(cmd.InheritedFlags())
-			flags.AddFlagSet(cmd.Flags())
-
 			// Load the configuration
-			cfg, err := config.Load(configPath, flags)
+			cfg, err := config.Load(configPath, configFlags(cmd))
 			if err != nil {
 				return err
 			}
@@ -75,6 +90,7 @@ func NewRootCommand() (*cobra.Command, func() error) {
 		"Configuration file (otherwise search the current directory)",
 	)
 
+	// Flags that override configuration are named after their key, with dots.
 	root.PersistentFlags().String(
 		"log.level",
 		defaults.Log.Level,
