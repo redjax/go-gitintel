@@ -13,7 +13,7 @@ set -Eeuo pipefail
 HOST="${GITINTEL_HOST:-https://ingit.dev}"
 REPO="${GITINTEL_REPO:-redjax/go-gitintel}"
 BINARY="gitintel"
-BRANCH="main"
+# BRANCH="main"
 
 FORCE=false
 VERIFY=true
