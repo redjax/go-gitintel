@@ -14,8 +14,17 @@ import (
 )
 
 // Setup installs the application's default logger.
+//
+// The console gets a readable format when it is a terminal, and the
+// key=value text format otherwise, so piped and redirected output stays
+// complete. The log file always gets the key=value text format.
+//
 // The returned cleanup function must be called when execution finishes.
 func Setup(cfg config.LogConfig, console io.Writer) (func() error, error) {
+	return setup(cfg, console, isTerminal(console), useColor(console))
+}
+
+func setup(cfg config.LogConfig, console io.Writer, pretty, color bool) (func() error, error) {
 	if console == nil {
 		return nil, errors.New("console writer must not be nil")
 	}
@@ -25,7 +34,16 @@ func Setup(cfg config.LogConfig, console io.Writer) (func() error, error) {
 		return nil, fmt.Errorf("parse log level: %w", err)
 	}
 
-	var output io.Writer = console
+	options := &slog.HandlerOptions{Level: level}
+
+	var consoleOutput slog.Handler
+	if pretty {
+		consoleOutput = newConsoleHandler(console, level, color)
+	} else {
+		consoleOutput = slog.NewTextHandler(console, options)
+	}
+
+	handler := consoleOutput
 	closeOutput := func() error { return nil }
 
 	if cfg.File != "" {
@@ -58,18 +76,16 @@ func Setup(cfg config.LogConfig, console io.Writer) (func() error, error) {
 			Compress:   cfg.Rotation.Compress,
 		}
 
-		output = io.MultiWriter(console, rotatingFile)
+		handler = fanoutHandler{handlers: []slog.Handler{
+			consoleOutput,
+			slog.NewTextHandler(rotatingFile, options),
+		}}
 		closeOutput = rotatingFile.Close
 	}
 
 	previous := slog.Default()
 
-	slog.SetDefault(slog.New(slog.NewTextHandler(
-		output,
-		&slog.HandlerOptions{
-			Level: level,
-		},
-	)))
+	slog.SetDefault(slog.New(handler))
 
 	return func() error {
 		slog.SetDefault(previous)
