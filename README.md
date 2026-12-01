@@ -1,6 +1,28 @@
-# GitIntel
+# GitIntel <!-- omit in toc -->
 
 GitIntel runs security and code-analysis tools against a Git repository with one command. Give it a URL and it clones the repository into a local workspace cache, finds or downloads the tool you asked for, and runs it against the checkout. Tools include [`scc`](https://github.com/boyter/scc), [`gitleaks`](https://github.com/gitleaks/gitleaks), [`git-sizer`](https://github.com/github/git-sizer), [`osv-scanner`](https://github.com/google/osv-scanner), [`trivy`](https://github.com/aquasecurity/trivy), and more. Run `gitintel tools list` to see all available tools.
+
+## Table of Contents <!-- omit in toc -->
+
+- [Overview](#overview)
+- [Supported platforms](#supported-platforms)
+- [Installation](#installation)
+- [Commands](#commands)
+  - [Global flags](#global-flags)
+- [Quick start](#quick-start)
+- [Reports and exit codes](#reports-and-exit-codes)
+- [Configuration](#configuration)
+- [Releases](#releases)
+- [Tools](#tools)
+  - [scc](#scc)
+  - [gitleaks](#gitleaks)
+  - [git-sizer](#git-sizer)
+  - [opengrep](#opengrep)
+  - [osv-scanner](#osv-scanner)
+  - [trivy](#trivy)
+  - [sbom](#sbom)
+  - [recon](#recon)
+- [Managing tools, repositories, and runs](#managing-tools-repositories-and-runs)
 
 ## Overview
 
