@@ -116,3 +116,94 @@ Run `gitintel config` to print the effective configuration after all of these ar
 ## Releases
 
 Versions follow [semantic versioning](https://semver.org). Automated releases are tagged `vX.Y.Z`. Manual builds are tagged `vX.Y.Z-<commit-hash>`. See the [releases page](https://ingit.dev/redjax/go-gitintel/releases).
+
+## Tools
+
+Every tool runs against a cached clone of the repository you give it, and each run is recorded so you can review it later with `gitintel runs`. Replace `<repository>` with any URL that `git clone` accepts (`https://github.com/username/repo`, `git@gitlab.com:username/repo`, etc). Tools are downloaded on first use when `tools.auto_install` is `true`, or you can install one yourself with `gitintel tools install <name>`. To see a list of tools available to GitIntel, run `gitintel tools list`.
+
+### scc
+
+[scc](https://github.com/boyter/scc) is a fast code counter. It reports lines of code, comments, and blanks per language, along with complexity and [COCOMO estimates](https://www.datacamp.com/tutorial/cocomo-model).
+
+```shell
+gitintel scc <repository>
+gitintel count <repository>  # alias
+```
+
+### gitleaks
+
+[Gitleaks](https://github.com/gitleaks/gitleaks) finds hardcoded secrets such as passwords, API keys, and tokens in a repository and its history. The command exits with an error when it finds something, which suits CI.
+
+```shell
+gitintel gitleaks <repository>
+gitintel secrets <repository> --fail-on-findings=false
+```
+
+### git-sizer
+
+[git-sizer](https://github.com/github/git-sizer) measures the size and structure of a repository, such as commits, trees, blobs, and references. It flags the metrics that tend to cause problems for Git users.
+
+```shell
+gitintel git-sizer <repository>
+gitintel sizer <repository>  # alias
+```
+
+### opengrep
+
+[Opengrep](https://github.com/opengrep/opengrep) is an open-source static analysis (SAST) engine, forked from Semgrep CE, that finds security issues in source code and is compatible with Semgrep rules. GitIntel does not bundle any rules due to licensing, so you must provide a rule source and check its license. See `gitintel opengrep -h` for instructions.
+
+```shell
+gitintel opengrep <repository> --rules ./my-rules
+gitintel opengrep <repository> --rules p/default --format sarif -o report.sarif
+```
+
+### osv-scanner
+
+[OSV-Scanner](https://github.com/google/osv-scanner) matches a project's dependencies against the [OSV](https://osv.dev) database of known vulnerabilities.
+
+```shell
+gitintel osv-scanner <repository>
+gitintel osv <repository>  # alias
+```
+
+### trivy
+
+[Trivy](https://github.com/aquasecurity/trivy) is an "all-in-one" scanner that checks for misconfigurations, vulnerabilities, and leaked secrets in a Git repository or Docker container. By default gitintel runs the `vuln`, `secret`, and `misconfig` scanners, and it exits with an error when anything is found (use `--fail-on-findings=false` to turn that off). Trivy configuration files inside the scanned repository are ignored unless you pass `--use-repo-config`.
+
+```shell
+gitintel trivy <repository>
+gitintel trivy <repository> --severity HIGH,CRITICAL --ignore-unfixed
+gitintel trivy <repository> --scanners vuln,secret --format sarif --output trivy.sarif
+```
+
+### sbom
+
+Generates a software bill of materials (SBOM), an inventory of the packages and dependencies in a repository, with [Syft](https://github.com/anchore/syft). It reads lockfiles and manifests in the checkout, so it works for [any language Syft supports](https://oss.anchore.com/docs/capabilities/all-packages/). The output is printed to stdout unless you set `--output`, and the default format is CycloneDX (`cyclonedx`, `spdx`, and `syft-json` are available).
+
+```shell
+gitintel sbom <repository>
+gitintel sbom <repository> --format spdx --output sbom.spdx.json
+```
+
+### recon
+
+Clones or refreshes a repository once, then runs a group of tools against that single checkout. Choose tools with `--group` (`info`: scc, git-sizer; `security`: gitleaks, osv-scanner, trivy), 1 or more tools in a comma-separated list with `--tools [trivy | gitleaks,scc,trivy]`, or `--all`. If you pass `--fail-fast`, a tool failing will faill the whole scan and exit immediately.
+
+```shell
+gitintel recon <repository> --group security
+gitintel recon <repository> --tools scc,trivy
+gitintel recon <repository> --all --format json --output-dir reports
+```
+
+## Managing tools, repositories, and runs
+
+```shell
+gitintel tools list                   # which tools are installed
+gitintel tools install git-sizer      # download a tool
+gitintel clone <repository>           # clone or refresh a cached repository
+gitintel workspace list               # list cached repositories
+gitintel runs list --limit 5          # recent scan runs
+gitintel runs show <run-id>           # one run's full record
+```
+
+Run `gitintel <command> --help` for every option of a command to see its usage menu.
