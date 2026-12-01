@@ -14,6 +14,7 @@ import (
 	runscmd "ingit.dev/redjax/go-gitintel/internal/cmd/runsCommand"
 	sbomcmd "ingit.dev/redjax/go-gitintel/internal/cmd/sbomCommand"
 	scccmd "ingit.dev/redjax/go-gitintel/internal/cmd/sccCommand"
+	selfcmd "ingit.dev/redjax/go-gitintel/internal/cmd/selfCommand"
 	toolscmd "ingit.dev/redjax/go-gitintel/internal/cmd/toolsCommand"
 	trivycmd "ingit.dev/redjax/go-gitintel/internal/cmd/trivyCommand"
 	workspacecmd "ingit.dev/redjax/go-gitintel/internal/cmd/workspaceCommand"
@@ -120,6 +121,7 @@ func NewRootCommand() (*cobra.Command, func() error) {
 	root.AddCommand(trivycmd.NewCommand())
 	root.AddCommand(reconcmd.NewCommand())
 	root.AddCommand(sbomcmd.NewCommand())
+	root.AddCommand(selfcmd.NewCommand())
 
 	return root, func() error {
 		return cleanupLogging()

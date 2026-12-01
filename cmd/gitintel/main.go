@@ -10,11 +10,21 @@ import (
 	"ingit.dev/redjax/go-gitintel/cmd"
 )
 
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
+)
+
 func run() (err error) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
 	root, cleanup := cmd.NewRootCommand()
+	root.Version = version
+	root.SetVersionTemplate(
+		fmt.Sprintf("gitintel %s (commit %s, built %s)\n", version, commit, date),
+	)
 
 	defer func() {
 		if closeErr := cleanup(); closeErr != nil {

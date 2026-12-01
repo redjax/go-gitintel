@@ -7,6 +7,7 @@ GitIntel runs security and code-analysis tools against a Git repository with one
 - [Overview](#overview)
 - [Supported platforms](#supported-platforms)
 - [Installation](#installation)
+  - [Updating](#updating)
 - [Commands](#commands)
   - [Global flags](#global-flags)
 - [Quick start](#quick-start)
@@ -74,6 +75,18 @@ To build from source, install Go and run:
 
 ```shell
 go build -o gitintel ./cmd/gitintel
+```
+
+### Updating
+
+To update GitIntel, re-run the [installation script](#installation), or use the self-updater:
+
+```shell
+## Check for newer versions
+gitintel self update --check
+
+## Update to a newer version
+gitintel self update
 ```
 
 ## Commands
