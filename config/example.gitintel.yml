@@ -64,6 +64,19 @@ tools:
     #  Leave empty to download the latest automatically
     version: ""
 
+  grant:
+    ## Leave empty to let app auto-detect.
+    #  Otherwise, set to the path of a grant bin on your machine.
+    path: ""
+    ## https://github.com/anchore/grant/releases
+    #  Leave empty to download the latest automatically
+    version: ""
+    ## Grant policy file used by `gitintel grant` and `recon --tools grant`.
+    #  Leave empty to only list the licenses found, without judging them.
+    #  With a policy, license violations are reported as findings. A grant
+    #  config inside the scanned repository is never used.
+    policy: ""
+
   opengrep:
     ## Leave empty to let app auto-detect.
     #  Otherwise, set to the path of an opengrep bin on your machine.

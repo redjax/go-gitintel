@@ -12,7 +12,7 @@ import (
 	"ingit.dev/redjax/go-gitintel/internal/testutil/faketool"
 )
 
-var toolNames = []string{"git-sizer", "gitleaks", "opengrep", "osv-scanner", "scc", "syft", "trivy"}
+var toolNames = []string{"git-sizer", "gitleaks", "grant", "opengrep", "osv-scanner", "scc", "syft", "trivy"}
 
 // installManaged places a runnable fake where the tool manager keeps managed copies.
 func (h *harness) installManaged(name, version string) string {
@@ -77,7 +77,7 @@ func TestToolsListCommand(t *testing.T) {
 		}
 
 		rows := tableRows(t, stdout)
-		if len(rows) != 8 || !slices.Equal(rows[0], []string{"TOOL", "ACTIVE", "VERSION", "MANAGED", "VERSIONS", "PATH"}) {
+		if len(rows) != len(toolNames)+1 || !slices.Equal(rows[0], []string{"TOOL", "ACTIVE", "VERSION", "MANAGED", "VERSIONS", "PATH"}) {
 			t.Fatalf("rows = %v", rows)
 		}
 		for n, name := range toolNames {
@@ -95,7 +95,7 @@ func TestToolsListCommand(t *testing.T) {
 		}
 
 		statuses := listJSON(t, h)
-		if len(statuses) != 7 {
+		if len(statuses) != len(toolNames) {
 			t.Fatalf("statuses = %v", statuses)
 		}
 

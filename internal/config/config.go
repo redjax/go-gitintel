@@ -57,6 +57,7 @@ type ToolsConfig struct {
 	OSVScanner  OSVScannerConfig `koanf:"osv_scanner" json:"osv_scanner"`
 	Trivy       TrivyConfig      `koanf:"trivy" json:"trivy"`
 	Syft        SyftConfig       `koanf:"syft" json:"syft"`
+	Grant       GrantConfig      `koanf:"grant" json:"grant"`
 }
 
 // SCC config
@@ -75,6 +76,15 @@ type GitleaksConfig struct {
 type GitSizerConfig struct {
 	Path    string `koanf:"path" json:"path"`
 	Version string `koanf:"version" json:"version"`
+}
+
+// Grant config
+type GrantConfig struct {
+	Path    string `koanf:"path" json:"path"`
+	Version string `koanf:"version" json:"version"`
+
+	// Policy is the default grant policy file. Empty means list licenses only.
+	Policy string `koanf:"policy" json:"policy"`
 }
 
 // Opengrep config
@@ -158,6 +168,11 @@ func Defaults() Config {
 			GitSizer: GitSizerConfig{
 				Path:    "",
 				Version: "",
+			},
+			Grant: GrantConfig{
+				Path:    "",
+				Version: "",
+				Policy:  "",
 			},
 			Opengrep: OpengrepConfig{
 				Path:    "",
@@ -282,6 +297,7 @@ func (c Config) Validate() error {
 		"scc":         c.Tools.SCC.Version,
 		"gitleaks":    c.Tools.Gitleaks.Version,
 		"git_sizer":   c.Tools.GitSizer.Version,
+		"grant":       c.Tools.Grant.Version,
 		"opengrep":    c.Tools.Opengrep.Version,
 		"osv_scanner": c.Tools.OSVScanner.Version,
 		"trivy":       c.Tools.Trivy.Version,

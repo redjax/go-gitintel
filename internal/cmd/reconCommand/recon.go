@@ -18,8 +18,9 @@ import (
 
 // groups are named sets of tools. --all runs every tool.
 var groups = map[string][]string{
-	"info":     {"scc", "git-sizer"},
-	"security": {"gitleaks", "osv-scanner", "trivy"},
+	"info":       {"scc", "git-sizer"},
+	"security":   {"gitleaks", "osv-scanner", "trivy"},
+	"compliance": {"grant"},
 }
 
 func NewCommand() *cobra.Command {
@@ -67,9 +68,14 @@ func NewCommand() *cobra.Command {
 				OutputDir:     outputDir,
 				FailFast:      failFast,
 				Settings: map[string]analysis.ReconToolSettings{
-					"scc":         {Path: toolConfig.SCC.Path, Version: toolConfig.SCC.Version},
-					"git-sizer":   {Path: toolConfig.GitSizer.Path, Version: toolConfig.GitSizer.Version},
-					"gitleaks":    {Path: toolConfig.Gitleaks.Path, Version: toolConfig.Gitleaks.Version},
+					"scc":       {Path: toolConfig.SCC.Path, Version: toolConfig.SCC.Version},
+					"git-sizer": {Path: toolConfig.GitSizer.Path, Version: toolConfig.GitSizer.Version},
+					"gitleaks":  {Path: toolConfig.Gitleaks.Path, Version: toolConfig.Gitleaks.Version},
+					"grant": {
+						Path:    toolConfig.Grant.Path,
+						Version: toolConfig.Grant.Version,
+						Policy:  toolConfig.Grant.Policy,
+					},
 					"osv-scanner": {Path: toolConfig.OSVScanner.Path, Version: toolConfig.OSVScanner.Version},
 					"trivy":       {Path: toolConfig.Trivy.Path, Version: toolConfig.Trivy.Version},
 				},

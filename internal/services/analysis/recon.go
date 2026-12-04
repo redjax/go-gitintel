@@ -24,7 +24,7 @@ const (
 )
 
 // ReconToolNames lists the tools recon can run, in their default order.
-var ReconToolNames = []string{"scc", "git-sizer", "gitleaks", "osv-scanner", "trivy"}
+var ReconToolNames = []string{"scc", "git-sizer", "gitleaks", "osv-scanner", "trivy", "grant"}
 
 type ReconStatus string
 
@@ -40,6 +40,7 @@ const (
 type ReconToolSettings struct {
 	Path    string // tools.<name>.path
 	Version string // tools.<name>.version
+	Policy  string // tools.grant.policy; only 'grant' uses it
 }
 
 type ReconOptions struct {
@@ -259,6 +260,7 @@ var reconRunners = map[string]reconRunner{
 	"scc":         reconSCC,
 	"git-sizer":   reconGitSizer,
 	"gitleaks":    reconGitleaks,
+	"grant":       reconGrant,
 	"osv-scanner": reconOSVScanner,
 	"trivy":       reconTrivy,
 }
@@ -403,6 +405,41 @@ func reconTrivy(ctx context.Context, o ReconOptions, report string) (reconOutcom
 
 	result, err := RunTrivy(ctx, options)
 	if errors.Is(err, errTrivyFindings) {
+		err = nil
+	}
+
+	return reconOutcome{Findings: result.Findings}, err
+}
+
+func reconGrant(ctx context.Context, o ReconOptions, report string) (reconOutcome, error) {
+	settings := o.Settings["grant"]
+
+	options := GrantOptions{
+		WorkspaceRoot: o.WorkspaceRoot,
+		Repository:    o.Repository,
+		Ref:           o.Ref,
+		Executable:    settings.Path,
+		Version:       settings.Version,
+		Policy:        settings.Policy,
+		ToolsDir:      o.ToolsDir,
+		AutoInstall:   o.AutoInstall,
+		Format:        GrantFormatTable,
+		Output:        report,
+		// With a policy, violations become a "findings" status, not an
+		// error. Without one, grant only lists licenses and never reports
+		// findings.
+		FailOnFindings: true,
+		RunsDir:        o.RunsDir,
+		Stdout:         o.Stdout,
+		Stderr:         o.Stderr,
+	}
+
+	if report != "" {
+		options.Format = GrantFormatJSON
+	}
+
+	result, err := RunGrant(ctx, options)
+	if errors.Is(err, errGrantFindings) {
 		err = nil
 	}
 

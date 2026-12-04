@@ -39,6 +39,7 @@ func newManager() (*tools.Manager, error) {
 		"osv-scanner": {Executable: t.OSVScanner.Path, Version: t.OSVScanner.Version},
 		"trivy":       {Executable: t.Trivy.Path, Version: t.Trivy.Version},
 		"syft":        {Executable: t.Syft.Path, Version: t.Syft.Version},
+		"grant":       {Executable: t.Grant.Path, Version: t.Grant.Version},
 	})
 }
 

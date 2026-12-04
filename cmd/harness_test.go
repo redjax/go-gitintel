@@ -128,6 +128,7 @@ var toolPathEnv = map[string]string{
 	"osv-scanner": "GITINTEL_TOOLS__OSV_SCANNER__PATH",
 	"syft":        "GITINTEL_TOOLS__SYFT__PATH",
 	"trivy":       "GITINTEL_TOOLS__TRIVY__PATH",
+	"grant":       "GITINTEL_TOOLS__GRANT__PATH",
 }
 
 // useTool installs a fake scanner, points the configuration at it, and
